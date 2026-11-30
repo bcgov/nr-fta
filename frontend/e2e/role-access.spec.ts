@@ -82,19 +82,22 @@ test.describe('without a role', () => {
 
 test.describe('the menu', () => {
   const SECTIONS: Record<string, string[]> = {
-    [ADMIN]: ['Search', 'Tenures', 'Private Marks', 'Apportionment', 'Administration'],
-    [HARVEST_SENIOR]: ['Search', 'Tenures', 'Private Marks'],
-    [HARVEST_DISTRICT]: ['Search', 'Tenures', 'Private Marks'],
+    [ADMIN]: ['Search', 'Tenures', 'Private Marks', 'Range', 'Apportionment', 'Administration'],
+    [HARVEST_SENIOR]: ['Search', 'Tenures', 'Private Marks', 'Range'],
+    [HARVEST_DISTRICT]: ['Search', 'Tenures', 'Private Marks', 'Range'],
     [APT]: ['Apportionment'],
     [APT_VIEWER]: ['Apportionment'],
-    [VIEWER]: ['Search', 'Tenures', 'Private Marks'],
+    [VIEWER]: ['Search', 'Tenures', 'Private Marks', 'Range'],
     [MARK_HQ]: ['Search', 'Private Marks'],
     [MARK_DISTRICT]: ['Search', 'Private Marks'],
-    [RANGE_HEADQUARTERS]: ['Search', 'Administration'],
-    [RANGE_DISTRICT]: ['Search'],
+    [RANGE_HEADQUARTERS]: ['Range'],
+    [RANGE_DISTRICT]: ['Range'],
   };
 
-  /** The range admin and billing entries, which FTA_RANGE_HEADQUARTERS_ADMIN shares with FTA_ADMIN. */
+  /**
+   * The range admin and billing entries in the Range section, which FTA_RANGE_HEADQUARTERS_ADMIN
+   * shares with FTA_ADMIN.
+   */
   const RANGE_ADMIN_ENTRIES = [
     'admin-range-zone',
     'admin-billing-tenure',
@@ -117,17 +120,25 @@ test.describe('the menu', () => {
         await expect(sideNav(page).getByRole('link')).toHaveText(['Tenures', 'Timber Marks']);
       }
 
-      if (RANGE_ROLES.includes(role)) {
+      if (SECTIONS[role].includes('Range')) {
+        await openNavSection(page, 'Range');
+        await expect(page.getByTestId('side-nav-link-search-range-tenure')).toBeVisible();
+        await expect(page.getByTestId('side-nav-link-search-range-unit')).toBeVisible();
+      }
+
+      if (role === RANGE_DISTRICT) {
+        await expect(sideNav(page).getByRole('link')).toHaveText(['Range Tenures', 'Range Units']);
+      }
+
+      // Application Metrics Export is the harvest roles' and FTA_ADMIN's, not the range roles'.
+      if (SECTIONS[role].includes('Search') && !MARK_ROLES.includes(role)) {
         await openNavSection(page, 'Search');
-        await expect(sideNav(page).getByRole('link')).toHaveText([
-          'Range Tenures',
-          'Range Units',
-          'Application Metrics Export',
-        ]);
+        await expect(page.getByTestId('side-nav-link-search-metrics')).toHaveCount(
+          role === VIEWER ? 0 : 1,
+        );
       }
 
       if (role === RANGE_HEADQUARTERS) {
-        await openNavSection(page, 'Administration');
         for (const id of RANGE_ADMIN_ENTRIES) {
           await expect(page.getByTestId(`side-nav-link-${id}`)).toBeVisible();
         }
@@ -187,6 +198,7 @@ test.describe('the menu', () => {
       'Search',
       'Tenures',
       'Private Marks',
+      'Range',
       'Apportionment',
     ]);
   });
@@ -201,6 +213,7 @@ test.describe('the menu', () => {
       'Search',
       'Tenures',
       'Private Marks',
+      'Range',
     ]);
   });
 
@@ -213,22 +226,17 @@ test.describe('the menu', () => {
     await expect(sideNav(page).getByRole('button')).toHaveText([
       'Search',
       'Private Marks',
-      'Administration',
+      'Range',
     ]);
-    await openNavSection(page, 'Search');
-    await expect(sideNav(page).getByRole('link')).toHaveText([
-      'Tenures',
-      'Timber Marks',
-      'Range Tenures',
-      'Range Units',
-      'Application Metrics Export',
-    ]);
+    await openNavSection(page, 'Range');
+    await expect(page.getByTestId('side-nav-link-search-range-tenure')).toBeVisible();
+    await expect(page.getByTestId('side-nav-link-admin-range-zone')).toBeVisible();
   });
 
   test('a range role scoped to a district still counts as that role', async ({ page, context }) => {
     await signInAs(context, [`${RANGE_DISTRICT}_DISTRICT-DCC`]);
     await gotoProtected(page, '/welcome');
-    await expect(sideNav(page).getByRole('button')).toHaveText(['Search']);
+    await expect(sideNav(page).getByRole('button')).toHaveText(['Range']);
   });
 
   test('a role scoped to a district still counts as that role', async ({ page, context }) => {
@@ -271,7 +279,8 @@ test.describe('the route guard', () => {
     { path: '/search/cut-block', deniedTo: MARK_ROLES },
     { path: '/search/range-tenure', deniedTo: MARK_ROLES, range: 'all' },
     { path: '/search/range-unit', deniedTo: MARK_ROLES, range: 'all' },
-    { path: '/search/metrics', deniedTo: MARK_ROLES, range: 'all' },
+    // Application Metrics Export: FTA_ADMIN and the harvest roles only.
+    { path: '/search/metrics', deniedTo: [...MARK_ROLES, VIEWER] },
     { path: `/range/${RANGE_FILE_ID}`, deniedTo: MARK_ROLES, range: 'all' },
     { path: '/tenures', deniedTo: MARK_ROLES },
     // Pages that only make a change are closed to a role that may not make it.
@@ -407,13 +416,13 @@ test.describe('harvest authorization actions', () => {
 
 test.describe('apportionment actions', () => {
   // FTA_ADMIN and FTA_APT_ADMIN write APT, checked against every role held: a timber mark
-  // role outranking FTA_APT_ADMIN does not take the writes away.
+  // role outranking FTA_APT_ADMIN does not take the writes away. Roles that cannot open APT at
+  // all (the harvest roles, FTA_VIEWER) are covered by the route guard above.
   for (const [name, roles, edits] of [
     [ADMIN, [ADMIN], true],
     [APT, [APT], true],
     [`${MARK_HQ} + ${APT}`, [MARK_HQ, APT], true],
-    [HARVEST_SENIOR, [HARVEST_SENIOR], false],
-    [VIEWER, [VIEWER], false],
+    [`${HARVEST_SENIOR} + ${APT_VIEWER}`, [HARVEST_SENIOR, APT_VIEWER], false],
     [APT_VIEWER, [APT_VIEWER], false],
   ] as const) {
     test(`${name} ${edits ? 'can' : 'cannot'} create management units and relationships`, async ({

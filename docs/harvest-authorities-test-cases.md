@@ -20,8 +20,8 @@ when you run them.
 
 | Role | Short name used below |
 |---|---|
-| Harvest Authorization District Administrator | District Admin |
-| Harvest Authorization Senior Administrator | Senior Admin |
+| Harvesting Authority District Administrator | District Admin |
+| Harvesting Authority Senior Administrator | Senior Admin |
 | Administrator (`FTA_ADMIN`) | Administrator |
 
 Senior Admins and Administrators can do everything a District Admin can, in

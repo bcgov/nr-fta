@@ -19,8 +19,8 @@ const PROVIDER_LABEL: Record<string, string> = {
 // Friendly labels for the FTA roles shown beside the user's name.
 const ROLE_LABEL: Record<ROLE_TYPE, string> = {
   FTA_ADMIN: 'Administrator',
-  FTA_HARVEST_AUTH_SENIOR_ADMIN: 'Harvest Authorization Senior Administrator',
-  FTA_HARVEST_AUTH_DISTRICT_ADMIN: 'Harvest Authorization District Administrator',
+  FTA_HARVEST_AUTH_SENIOR_ADMIN: 'Harvesting Authority Senior Administrator',
+  FTA_HARVEST_AUTH_DISTRICT_ADMIN: 'Harvesting Authority District Administrator',
   FTA_TIMBER_MARK_HEADQUARTERS_ADMIN: 'Timber Mark Headquarters Administrator',
   FTA_TIMBER_MARK_DISTRICT_ADMIN: 'Timber Mark District Administrator',
   FTA_APT_ADMIN: 'Apportionment Administrator',

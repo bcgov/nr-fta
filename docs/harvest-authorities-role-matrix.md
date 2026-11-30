@@ -22,8 +22,8 @@ See also [Harvest Authorities: workflows and test cases](harvest-authorities-tes
 | Column | Role | CSS / FAM role |
 |---|---|---|
 | Admin | Administrator | `FTA_ADMIN` |
-| Senior | Harvest Authorization Senior Administrator | `FTA_HARVEST_AUTH_SENIOR_ADMIN` |
-| District | Harvest Authorization District Administrator | `FTA_HARVEST_AUTH_DISTRICT_ADMIN` |
+| Senior | Harvesting Authority Senior Administrator | `FTA_HARVEST_AUTH_SENIOR_ADMIN` |
+| District | Harvesting Authority District Administrator | `FTA_HARVEST_AUTH_DISTRICT_ADMIN` |
 | Viewer | Viewer, shown for comparison | `FTA_VIEWER` |
 
 - All three roles that can edit harvest authorizations work in **any

@@ -1,6 +1,6 @@
 # Harvest Authorities guide for Senior Administrators
 
-For **Harvest Authorization Senior Administrators**, and for
+For **Harvesting Authority Senior Administrators**, and for
 **Administrators**, who have the same harvest abilities. Harvest authorities
 are the cutting permits issued under a timber tenure and the cut blocks
 harvested under them. You do everything a District Administrator does, plus
