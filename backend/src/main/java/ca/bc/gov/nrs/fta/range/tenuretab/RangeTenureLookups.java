@@ -34,23 +34,30 @@ public class RangeTenureLookups {
   }
 
   private List<CodeOptionDto> codes(String table, String column, boolean currentOnly) {
-    return jdbc.query("SELECT " + column + " AS code, " + column
-        + " || ' - ' || description AS description FROM the." + table
+    return codes(table, column, currentOnly, true);
+  }
+
+  /** A code list labelled "code - description", or by its description alone. */
+  private List<CodeOptionDto> codes(
+      String table, String column, boolean currentOnly, boolean withCode) {
+    return jdbc.query("SELECT " + column + " AS code, "
+        + (withCode ? column + " || ' - ' || description" : "description")
+        + " AS description FROM the." + table
         + (currentOnly ? CURRENT : "") + " ORDER BY " + column, MAPPER);
   }
 
-  /** Current range tenure statuses ("A - Active"). */
+  /** Current range tenure statuses, by description alone ("Active"). */
   @Cacheable(cacheNames = CodeListCacheConfiguration.CODE_LISTS,
       key = "'rangeTenureTab.statuses'")
   public List<CodeOptionDto> statuses() {
-    return codes("range_tenure_status_code", "range_tenure_status_code", true);
+    return codes("range_tenure_status_code", "range_tenure_status_code", true, false);
   }
 
-  /** Every range tenure status, expired included. */
+  /** Every range tenure status, expired included, by description alone. */
   @Cacheable(cacheNames = CodeListCacheConfiguration.CODE_LISTS,
       key = "'rangeTenureTab.allStatuses'")
   public List<CodeOptionDto> allStatuses() {
-    return codes("range_tenure_status_code", "range_tenure_status_code", false);
+    return codes("range_tenure_status_code", "range_tenure_status_code", false, false);
   }
 
   /** Current range file types. */

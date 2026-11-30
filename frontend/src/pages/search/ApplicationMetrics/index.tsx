@@ -116,11 +116,10 @@ const ApplicationMetrics: FC = () => {
               <Select
                 id="am-district"
                 labelText="District"
-                helperText="If no District is selected, records for all Districts will be returned"
                 value={form.orgUnitNo}
                 onChange={(e) => set('orgUnitNo', e.target.value)}
               >
-                <SelectItem value="" text="" />
+                <SelectItem value="" text="All districts" />
                 {districts.map((o) => (
                   <SelectItem key={o.code} value={o.code} text={o.description} />
                 ))}

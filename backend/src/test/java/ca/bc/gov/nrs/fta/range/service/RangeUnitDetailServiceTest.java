@@ -39,7 +39,7 @@ class RangeUnitDetailServiceTest {
   void fields() throws Exception {
     stubUnit("DCC");
     RangeUnitDetailDto dto = service.getRangeUnitDetail("RU1");
-    assertThat(dto.statusDescription()).isEqualTo("A - Active");
+    assertThat(dto.statusDescription()).isEqualTo("Active");
     assertThat(dto.districtCode()).isEqualTo("DCC");
     assertThat(dto.regionDescription()).isEqualTo("RCB - Cariboo Natural Resource Region");
   }

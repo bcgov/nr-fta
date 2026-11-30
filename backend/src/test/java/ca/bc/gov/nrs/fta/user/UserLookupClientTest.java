@@ -70,4 +70,28 @@ class UserLookupClientTest {
     assertThat(unconfigured.isConfigured()).isFalse();
     assertThat(unconfigured.getIdirDetail("JSMITH")).isEmpty();
   }
+
+  @Test
+  void searchIdirPostsTheGivenFieldsOnly() {
+    server.expect(requestTo(Matchers.startsWith(
+            "http://lookup.test/api/v1/user-lookup/idir-users/search")))
+        .andExpect(method(HttpMethod.POST))
+        .andExpect(queryParam("lastName", "Smith"))
+        .andExpect(request -> assertThat(request.getURI().getQuery()).doesNotContain("userId"))
+        .andRespond(withSuccess(
+            "{\"totalItems\":1,\"pageSize\":50,\"items\":[{\"userId\":\"JSMITH\","
+                + "\"firstName\":\"Jane\",\"lastName\":\"Smith\"}]}",
+            MediaType.APPLICATION_JSON));
+
+    assertThat(client.searchIdir(" ", null, " Smith "))
+        .singleElement()
+        .satisfies(u -> assertThat(u.userId()).isEqualTo("JSMITH"));
+    server.verify();
+  }
+
+  @Test
+  void searchIdirWithNothingToSearchSkipsTheCall() {
+    assertThat(client.searchIdir(null, " ", "")).isEmpty();
+    server.verify();
+  }
 }

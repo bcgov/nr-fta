@@ -246,10 +246,7 @@ const RangeClientsPanel: FC<RangePanelProps> = ({ tenure, canEdit, onTenureChang
               <div>
                 <header className="detail-tab__actions">{assignButton(false)}</header>
                 <div className="bordered-table">
-                  <TableContainer
-                    title="Licensee (Current & Previous)"
-                    description={`${rows.length} row(s)`}
-                  >
+                  <TableContainer title="Licensee (Current & Previous)">
                     <Table size="md" useZebraStyles>
                       <TableHead>
                         <TableRow>
@@ -328,10 +325,7 @@ const RangeClientsPanel: FC<RangePanelProps> = ({ tenure, canEdit, onTenureChang
           </div>
           {got && (
             <div className="bordered-table">
-              <TableContainer
-                title="Selected Clients from the Client System"
-                description={`${got.rows.length} row(s)`}
-              >
+              <TableContainer title="Selected Clients from the Client System">
                 <Table size="md" useZebraStyles>
                   <TableHead>
                     <TableRow>

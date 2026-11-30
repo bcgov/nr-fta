@@ -143,6 +143,7 @@ const RangeTenureDetail: FC = () => {
           <RangeTenureExportButton
             kind="tertiary"
             size="md"
+            label="Export to Excel"
             onExport={() => exportRangeTenureFile(data.forestFileId)}
           />
         ) : undefined

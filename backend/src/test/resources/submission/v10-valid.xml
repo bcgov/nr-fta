@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<esf:ESFSubmission xmlns:esf="http://www.for.gov.bc.ca/schema/esf"
+    xmlns:fta="http://www.for.gov.bc.ca/schema/fta"
+    xmlns:mof="http://www.for.gov.bc.ca/schema/base"
+    xmlns:gml="http://www.opengis.net/gml"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.for.gov.bc.ca/schema/esf https://example.test/esf/esf-submission.xsd http://www.for.gov.bc.ca/schema/fta https://example.test/fta/10/mof-fta.xsd">
+  <esf:submissionMetadata>
+    <esf:emailAddress>mailto:sample@example.test</esf:emailAddress>
+    <esf:telephoneNumber>2505550100</esf:telephoneNumber>
+  </esf:submissionMetadata>
+  <esf:submissionContent>
+    <fta:FTASubmission>
+      <gml:boundedBy>
+        <gml:Box srsName="EPSG:3005"><gml:coordinates>1200000,500000 1201000,501000</gml:coordinates></gml:Box>
+      </gml:boundedBy>
+      <fta:submissionMetadataProperty>
+        <fta:SubmissionMetadata>
+          <fta:districtCode>DCK</fta:districtCode>
+          <fta:clientCode>00001234</fta:clientCode>
+          <fta:clientLocationCode>00</fta:clientLocationCode>
+        </fta:SubmissionMetadata>
+      </fta:submissionMetadataProperty>
+      <fta:submissionItem>
+        <fta:HarvestApplicationWithCP>
+          <gml:boundedBy>
+            <gml:Box srsName="EPSG:3005"><gml:coordinates>1200000,500000 1201000,501000</gml:coordinates></gml:Box>
+          </gml:boundedBy>
+          <fta:forestFileID>A12345</fta:forestFileID>
+          <fta:applicationDescription>Block amendments</fta:applicationDescription>
+          <fta:district>DCK</fta:district>
+          <fta:applicationPurpose>A</fta:applicationPurpose>
+          <fta:cuttingPermitID>12</fta:cuttingPermitID>
+          <fta:cutblockMember>
+            <fta:CutBlockWithCP>
+              <fta:cutBlockID>1</fta:cutBlockID>
+              <fta:applicationPurpose>A</fta:applicationPurpose>
+              <fta:amendmentReason>A</fta:amendmentReason>
+              <fta:plannedGrossArea>10.5</fta:plannedGrossArea>
+              <fta:plannedNetArea>10</fta:plannedNetArea>
+              <fta:plannedHarvestDate>2027-06-01</fta:plannedHarvestDate>
+              <fta:extentOf>
+                <gml:Polygon srsName="EPSG:3005">
+                  <gml:outerBoundaryIs><gml:LinearRing>
+                    <gml:coordinates>1200000,500000 1200300,500000 1200300,500300 1200000,500300 1200000,500000</gml:coordinates>
+                  </gml:LinearRing></gml:outerBoundaryIs>
+                </gml:Polygon>
+              </fta:extentOf>
+            </fta:CutBlockWithCP>
+          </fta:cutblockMember>
+        </fta:HarvestApplicationWithCP>
+      </fta:submissionItem>
+    </fta:FTASubmission>
+  </esf:submissionContent>
+</esf:ESFSubmission>

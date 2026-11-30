@@ -4,21 +4,27 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+import org.springframework.web.server.ResponseStatusException;
 
 /**
  * Turns the user ids FTA's records hold ({@code IDIR\JSMITH}, or a bare {@code JSMITH}) into
- * display names through nr-user-lookup-api — FSP's batch resolver, IDIR only.
+ * display names through nr-user-lookup-api — FSP's batch resolver, IDIR only — and searches
+ * IDIR by id or name for a screen that picks a user (Manage Zone's contact).
  *
  * <p>Best-effort: an id that can't be resolved (not found, lookup unconfigured, upstream error)
  * is left out of the result and the screen keeps showing the id. Names are cached in memory —
@@ -97,6 +103,57 @@ public class UserDirectoryService {
       return Optional.empty();
     }
   }
+
+  /** The most search results returned; the rest are counted in {@code total}. */
+  static final int MAX_SEARCH_RESULTS = 50;
+
+  static final String SEARCH_TOO_SHORT =
+      "Enter at least 2 characters in one of the fields to search.";
+  static final String LOOKUP_UNAVAILABLE = "The IDIR directory is not available.";
+
+  /**
+   * IDIR users matching the user id, first name and last name given (each a prefix; blank ones
+   * ignored), sorted by name, at most {@link #MAX_SEARCH_RESULTS}.
+   *
+   * @throws ResponseStatusException 400 unless one field has 2 or more characters; 503 if the
+   *     lookup is not configured or fails
+   */
+  public UserSearchResult search(String userId, String firstName, String lastName) {
+    int longest = Stream.of(userId, firstName, lastName)
+        .mapToInt(v -> v == null ? 0 : v.trim().length())
+        .max()
+        .orElse(0);
+    if (longest < 2) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, SEARCH_TOO_SHORT);
+    }
+    if (!client.isConfigured()) {
+      throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, LOOKUP_UNAVAILABLE);
+    }
+    List<UserSummary> all;
+    try {
+      all = client.searchIdir(bareIdir(userId), firstName, lastName).stream()
+          .filter(u -> u != null && StringUtils.hasText(u.userId()))
+          .map(u -> new UserSummary(
+              u.userId().trim().toUpperCase(Locale.ROOT),
+              displayName(u.firstName(), u.lastName()),
+              u.email() == null ? null : u.email().trim()))
+          .sorted(Comparator.comparing(
+                  (UserSummary u) -> u.displayName().toUpperCase(Locale.ROOT))
+              .thenComparing(UserSummary::userId))
+          .toList();
+    } catch (RuntimeException ex) {
+      LOG.warn("user-lookup search failed: {}", ex.getMessage());
+      throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, LOOKUP_UNAVAILABLE);
+    }
+    return new UserSearchResult(
+        all.size() > MAX_SEARCH_RESULTS ? all.subList(0, MAX_SEARCH_RESULTS) : all, all.size());
+  }
+
+  /** One IDIR user found: the bare, upper-cased id, the name, the e-mail address. */
+  public record UserSummary(String userId, String displayName, String email) {}
+
+  /** A page of users found, and how many matched in all. */
+  public record UserSearchResult(List<UserSummary> results, int total) {}
 
   /**
    * The bare, upper-cased IDIR name: {@code IDIR\jsmith} and {@code jsmith} give

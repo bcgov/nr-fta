@@ -377,17 +377,24 @@ public class ApiAuthorizationCustomizer implements
             RoleConstants.RANGE_DISTRICT_AUTHORITY,
             RoleConstants.APT_AUTHORITY);
 
-    // Range tenure and range unit search and detail, and the FTA008 Application Metrics Export
-    // (legacy gave it to every role, the range tech's included) — the generic GET roles plus both
-    // range roles. Must appear BEFORE the generic GET /api/** rule, which excludes the range roles.
+    // The FTA008 Application Metrics Export, a cutting permit application report: FTA_ADMIN and
+    // the two harvest authorization roles only. Must appear BEFORE the generic GET /api/** rule.
+    authorize
+        .requestMatchers(HttpMethod.GET, "/api/fta/application-metrics/export")
+        .hasAnyAuthority(
+            RoleConstants.ADMIN_AUTHORITY,
+            RoleConstants.HARVEST_AUTH_SENIOR_AUTHORITY,
+            RoleConstants.HARVEST_AUTH_DISTRICT_AUTHORITY);
+
+    // Range tenure and range unit search and detail — the generic GET roles plus both range
+    // roles. Must appear BEFORE the generic GET /api/** rule, which excludes the range roles.
     authorize
         .requestMatchers(
             HttpMethod.GET,
             "/api/fta/range-tenures",
             "/api/fta/range-tenures/**",
             "/api/fta/range-units",
-            "/api/fta/range-units/**",
-            "/api/fta/application-metrics/export")
+            "/api/fta/range-units/**")
         .hasAnyAuthority(
             RoleConstants.ADMIN_AUTHORITY,
             RoleConstants.VIEWER_AUTHORITY,

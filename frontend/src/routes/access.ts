@@ -23,7 +23,8 @@ import type { FamLoginUser, ROLE_TYPE } from '@/context/auth/types';
  *   FTA_HARVEST_AUTH_       all except Admin              as senior, without suspensions,
  *     DISTRICT_ADMIN                                      conditions, postponements, relabel,
  *                                                         delete, or post-issue terms and rollbacks
- *   FTA_VIEWER              all except Admin              read-only (GET only)
+ *   FTA_VIEWER              all except Admin and          read-only (GET only)
+ *                           Application Metrics Export
  *   FTA_RANGE_              Range Tenures + Range Units   range reads; range file edits in its
  *     DISTRICT_ADMIN        search, the range details     districts (mayEditRangeDistrict)
  *   FTA_RANGE_              as district, plus the range   range file edits in every district;
@@ -221,9 +222,6 @@ const RANGE_PAGES: readonly string[] = [
   '/search/range-unit',
   '/range/:agreementId',
   '/range-unit/:unitId',
-  // FTA008 Application Metrics Export: legacy put it on every role's Search menu, the range
-  // tech's included.
-  '/search/metrics',
 ];
 
 /**
@@ -263,6 +261,13 @@ function isPathAllowedForRangeRole(role: ROLE_TYPE, pathname: string): boolean {
  */
 const PAGE_ROLES: ReadonlyArray<{ prefix: string; roles: ROLE_TYPE[] }> = [
   { prefix: '/admin', roles: ['FTA_ADMIN'] },
+  // FTA electronic submission upload: FTA_ADMIN until the BCeID submitter role is added.
+  { prefix: '/submissions', roles: ['FTA_ADMIN'] },
+  // FTA008 Application Metrics Export reports cutting permit applications: the harvest roles'.
+  {
+    prefix: '/search/metrics',
+    roles: ['FTA_ADMIN', 'FTA_HARVEST_AUTH_SENIOR_ADMIN', 'FTA_HARVEST_AUTH_DISTRICT_ADMIN'],
+  },
 ];
 
 /**

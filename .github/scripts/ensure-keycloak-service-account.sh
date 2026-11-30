@@ -32,9 +32,9 @@
 # (`client_id`, `client_secret`) so the deploy step can feed them to the backend.
 #
 # Keep SCOPES in sync with the endpoints the FTA backend actually calls
-# (UserLookupClient: idir-account-detail only, to show names for the IDIR ids in
-# FTA's records). FTA does no user search and no Business BCeID lookups, so
-# those scopes are deliberately not requested.
+# (UserLookupClient: idir-account-detail, to show names for the IDIR ids in
+# FTA's records, and idir-users/search, for Manage Zone's Find user). FTA does
+# no Business BCeID lookups, so that scope is deliberately not requested.
 set -euo pipefail
 
 : "${KEYCLOAK_ISSUER_URI:?KEYCLOAK_ISSUER_URI is required}"
@@ -45,6 +45,7 @@ FTA_CLIENT_ID="${FTA_CLIENT_ID:-nr-fta-backend}"
 
 SCOPES=(
   "user-lookup:idir:read"
+  "user-lookup:idir:search"
 )
 
 issuer="${KEYCLOAK_ISSUER_URI%/}"

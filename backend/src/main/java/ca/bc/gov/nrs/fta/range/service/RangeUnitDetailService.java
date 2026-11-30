@@ -97,10 +97,8 @@ public class RangeUnitDetailService {
     List<RangeUnitDetailDto> units =
         jdbc.query(UNIT_SQL, params, (rs, rowNum) -> {
           String statusCode = rs.getString("status_code");
-          String statusRawDesc = rs.getString("status_raw_desc");
-          // Mirrors GET: status_description := status || ' - ' || description.
-          String statusDescription =
-              statusCode != null ? statusCode + " - " + (statusRawDesc == null ? "" : statusRawDesc) : " ";
+          // The status's description alone; legacy's GET prefixed its code.
+          String statusDescription = rs.getString("status_raw_desc");
 
           String districtCode = rs.getString("district_code");
           return new RangeUnitDetailDto(

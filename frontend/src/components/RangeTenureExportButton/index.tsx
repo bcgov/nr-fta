@@ -14,11 +14,14 @@ interface RangeTenureExportButtonProps {
   onExport: () => Promise<void>;
   kind?: 'ghost' | 'tertiary';
   size?: 'sm' | 'md';
+  /** The button's text; worded like the tables' "Export results to CSV". */
+  label?: string;
 }
 
 /**
  * Legacy's Export button: the FTA001 Range Tenure Export, an Excel workbook
- * districts mail-merge into legal documents. Labelled as legacy labelled it.
+ * districts mail-merge into legal documents. Worded like the other tables' CSV export, but
+ * naming Excel, as that is what it saves.
  *
  * The button stays disabled, with a spinner beside it, until the file arrives;
  * a second click would run the whole report again.
@@ -27,6 +30,7 @@ const RangeTenureExportButton: FC<RangeTenureExportButtonProps> = ({
   onExport,
   kind = 'ghost',
   size = 'sm',
+  label = 'Export results to Excel',
 }) => {
   const [exporting, setExporting] = useState(false);
   const { display } = useNotification();
@@ -56,7 +60,7 @@ const RangeTenureExportButton: FC<RangeTenureExportButtonProps> = ({
         disabled={exporting}
         onClick={() => void run()}
       >
-        Export
+        {label}
       </Button>
       {exporting && (
         <span className="export-csv__spinner" role="status" aria-live="polite">

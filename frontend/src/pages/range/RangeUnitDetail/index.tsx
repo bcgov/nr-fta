@@ -15,6 +15,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import AsyncBoundary from '@/components/AsyncBoundary';
 import ConfirmationModal from '@/components/ConfirmationModal';
 import DefinitionGrid from '@/components/DefinitionGrid';
+import { EmptyState } from '@/components/EmptyState/EmptyState';
 import SectionTile from '@/components/SectionTile';
 import { useNotification } from '@/context/notification/useNotification';
 import { useApiResource } from '@/hooks/useApiResource';
@@ -257,7 +258,6 @@ const ExistingRangeUnit: FC<{ unitId: string }> = ({ unitId }) => {
             <SectionTile
               title="Pastures"
               icon={TableIcon}
-              description={`${unit.pastures.length} rows returned`}
               actions={
                 <Button
                   kind="tertiary"
@@ -270,47 +270,60 @@ const ExistingRangeUnit: FC<{ unitId: string }> = ({ unitId }) => {
                 </Button>
               }
             >
-              <div className="bordered-table">
-                <TableContainer>
-                  <Table aria-label="Pastures">
-                    <TableHead>
-                      <TableRow>
-                        <TableHeader>Pasture ID</TableHeader>
-                        <TableHeader>Pasture Description</TableHeader>
-                        <TableHeader>Actions</TableHeader>
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
-                      {unit.pastures.map((p) => (
-                        <TableRow key={p.pastureId}>
-                          <TableCell>{p.pastureId}</TableCell>
-                          <TableCell>{dash(p.pastureName)}</TableCell>
-                          <TableCell>
-                            <Button
-                              kind="ghost"
-                              size="sm"
-                              renderIcon={Edit}
-                              disabled={!canEdit || deletingPasture !== null}
-                              onClick={() => setPastureDialog({ pasture: p })}
-                            >
-                              Update
-                            </Button>
-                            <Button
-                              kind="ghost"
-                              size="sm"
-                              renderIcon={TrashCan}
-                              disabled={!canEdit || deletingPasture !== null}
-                              onClick={() => void removePasture(unit, p)}
-                            >
-                              {deletingPasture === p.pastureId ? 'Deleting…' : 'Delete'}
-                            </Button>
-                          </TableCell>
+              {unit.pastures.length === 0 ? (
+                <EmptyState
+                  icon={<TableIcon size={48} />}
+                  title="No pastures"
+                  body="This range unit has no pastures."
+                />
+              ) : (
+                <div className="bordered-table">
+                  <TableContainer>
+                    <Table aria-label="Pastures">
+                      <TableHead>
+                        <TableRow>
+                          <TableHeader>Pasture ID</TableHeader>
+                          <TableHeader>Pasture Description</TableHeader>
+                          <TableHeader>Actions</TableHeader>
                         </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </TableContainer>
-              </div>
+                      </TableHead>
+                      <TableBody>
+                        {unit.pastures.map((p) => (
+                          <TableRow key={p.pastureId}>
+                            <TableCell>{p.pastureId}</TableCell>
+                            <TableCell>{dash(p.pastureName)}</TableCell>
+                            <TableCell>
+                              <Button
+                                kind="ghost"
+                                size="sm"
+                                hasIconOnly
+                                renderIcon={Edit}
+                                iconDescription={`Update pasture ${p.pastureId}`}
+                                disabled={!canEdit || deletingPasture !== null}
+                                onClick={() => setPastureDialog({ pasture: p })}
+                              />
+                              <Button
+                                kind="ghost"
+                                size="sm"
+                                hasIconOnly
+                                renderIcon={TrashCan}
+                                className="icon-button--delete"
+                                iconDescription={
+                                  deletingPasture === p.pastureId
+                                    ? 'Deleting…'
+                                    : `Delete pasture ${p.pastureId}`
+                                }
+                                disabled={!canEdit || deletingPasture !== null}
+                                onClick={() => void removePasture(unit, p)}
+                              />
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </TableContainer>
+                </div>
+              )}
             </SectionTile>
 
             <ConfirmationModal

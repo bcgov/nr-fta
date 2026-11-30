@@ -65,13 +65,17 @@ FTA's records name people by IDIR id — every write records `IDIR\USERNAME`, up
 legacy did. Screens show the person's name instead, resolved from
 nr-user-lookup-api (bcgov/nr-user-lookup-api), the shared BC Gov IDIR directory. The setup follows REPT (client, token source, provisioning) and FSP (batch resolve):
 
-- `user/UserLookupClient` calls `GET /api/v1/user-lookup/idir-account-detail`, authenticated
+- `user/UserLookupClient` calls `GET /api/v1/user-lookup/idir-account-detail` (and the IDIR search), authenticated
   with FTA's own Keycloak `client_credentials` token (`user/ClientCredentialsTokenSource`, cached
   until ~60s before expiry). The caller's token is not forwarded.
 - `POST /api/fta/users/resolve` (`{"userIds": ["IDIR\\JSMITH", ...]}` → `{"IDIR\\JSMITH":
   "Jane Smith"}`) resolves a screen's ids in one call, open to every role that reads FTA.
   `user/UserDirectoryService` caches names in memory; ids it can't resolve are left out and
   the screen shows the id.
+- Manage Zone's Find user calls `POST /api/v1/user-lookup/idir-users/search` through
+  `GET /api/fta/admin/range-zones/contacts` (FTA_ADMIN and FTA_RANGE_HEADQUARTERS_ADMIN), which
+  needs the `user-lookup:idir:search` scope; without it the search answers 503 and the contact
+  can still be typed.
 - The frontend's `<UserName userId=…>` (`components/UserName`, `lib/userNameStore`) batches
   every id on screen into that one request and caches names for the browser session.
 
@@ -81,10 +85,11 @@ at startup.
 
 **Keycloak provisioning.** `.github/scripts/ensure-keycloak-service-account.sh` idempotently
 creates the `nr-fta-backend` confidential service-account client and assigns the
-`user-lookup:idir:read` scope as a **default** client scope. It runs from
+`user-lookup:idir:read` (names) and `user-lookup:idir:search` (Manage Zone's Find user) scopes as
+**default** client scopes. It runs from
 `reusable-deploy.yml` before the backend deploy and hands the client id/secret to the deploy
-step as masked outputs. The scope itself is owned by nr-user-lookup-api — the script errors if
-it is missing. The step is skipped when `KEYCLOAK_SA_CLIENT_ID` isn't set.
+step as masked outputs. The scopes themselves are owned by nr-user-lookup-api — the script errors if
+one is missing. The step is skipped when `KEYCLOAK_SA_CLIENT_ID` isn't set.
 
 GitHub settings per environment (dev/test/prod):
 - secrets `KEYCLOAK_SA_CLIENT_ID`, `KEYCLOAK_SA_CLIENT_SECRET` (an admin service account with

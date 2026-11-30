@@ -1,4 +1,4 @@
-import { DocumentPdf } from '@carbon/icons-react';
+import { DocumentPdf, Download } from '@carbon/icons-react';
 import { Button, Select, SelectItem } from '@carbon/react';
 import { useEffect, useState, type FC, type FormEvent } from 'react';
 
@@ -104,8 +104,8 @@ const PreBillingReport: FC = () => {
             />
           </div>
           <div className="fsp-search__actions">
-            <Button type="submit" size="md" renderIcon={DocumentPdf} disabled={!canSubmit}>
-              {busy ? 'Producing…' : 'Submit'}
+            <Button type="submit" size="md" renderIcon={Download} disabled={!canSubmit}>
+              {busy ? 'Downloading…' : 'Download'}
             </Button>
           </div>
         </form>

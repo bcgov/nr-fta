@@ -17,6 +17,7 @@ import {
 import { useState, type FC } from 'react';
 
 import ConfirmationModal from '@/components/ConfirmationModal';
+import { EmptyState } from '@/components/EmptyState/EmptyState';
 import { Modal } from '@/components/Modal';
 import SectionTile from '@/components/SectionTile';
 import { useNotification } from '@/context/notification/useNotification';
@@ -177,49 +178,58 @@ const TenureSpecialConditions: FC<Props> = ({
         </Button>
       }
     >
-      <div className="bordered-table">
-        <TableContainer description={`${conditions.length} row(s)`}>
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableHeader>Special Condition Code</TableHeader>
-                <TableHeader>Condition Title</TableHeader>
-                <TableHeader>Condition Text</TableHeader>
-                <TableHeader>Actions</TableHeader>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {conditions.map((c, i) => (
-                <TableRow key={c.specialConditionSkey ?? i}>
-                  <TableCell>{dash(c.rangeSpecialConditionCode)}</TableCell>
-                  <TableCell>{dash(c.conditionTitle?.trim())}</TableCell>
-                  <TableCell>{dash(c.conditionDescription?.trim())}</TableCell>
-                  <TableCell>
-                    <Button
-                      kind="ghost"
-                      size="sm"
-                      renderIcon={Edit}
-                      disabled={!canEdit || locked}
-                      onClick={() => start(c)}
-                    >
-                      Update
-                    </Button>
-                    <Button
-                      kind="danger--ghost"
-                      size="sm"
-                      renderIcon={TrashCan}
-                      disabled={!canEdit || locked}
-                      onClick={() => setDeleting(c)}
-                    >
-                      Delete
-                    </Button>
-                  </TableCell>
+      {conditions.length === 0 ? (
+        <EmptyState
+          icon={<ListChecked size={48} />}
+          title="No special conditions"
+          body="This tenure has no special conditions."
+        />
+      ) : (
+        <div className="bordered-table">
+          <TableContainer>
+            <Table>
+              <TableHead>
+                <TableRow>
+                  <TableHeader>Special Condition Code</TableHeader>
+                  <TableHeader>Condition Title</TableHeader>
+                  <TableHeader>Condition Text</TableHeader>
+                  <TableHeader>Actions</TableHeader>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      </div>
+              </TableHead>
+              <TableBody>
+                {conditions.map((c, i) => (
+                  <TableRow key={c.specialConditionSkey ?? i}>
+                    <TableCell>{dash(c.rangeSpecialConditionCode)}</TableCell>
+                    <TableCell>{dash(c.conditionTitle?.trim())}</TableCell>
+                    <TableCell>{dash(c.conditionDescription?.trim())}</TableCell>
+                    <TableCell>
+                      <Button
+                        kind="ghost"
+                        size="sm"
+                        hasIconOnly
+                        renderIcon={Edit}
+                        iconDescription={`Update condition ${c.rangeSpecialConditionCode ?? ''}`}
+                        disabled={!canEdit || locked}
+                        onClick={() => start(c)}
+                      />
+                      <Button
+                        kind="ghost"
+                        size="sm"
+                        hasIconOnly
+                        renderIcon={TrashCan}
+                        className="icon-button--delete"
+                        iconDescription={`Delete condition ${c.rangeSpecialConditionCode ?? ''}`}
+                        disabled={!canEdit || locked}
+                        onClick={() => setDeleting(c)}
+                      />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        </div>
+      )}
 
       {canEdit && (
         <Modal
@@ -274,7 +284,7 @@ const TenureSpecialConditions: FC<Props> = ({
               onChange={(e) => set('description', e.target.value)}
             />
           </Stack>
-          <div className="detail-edit__actions">
+          <div className="detail-dialog__actions">
             <Button kind="tertiary" disabled={saving} onClick={() => setOpen(false)}>
               Cancel
             </Button>

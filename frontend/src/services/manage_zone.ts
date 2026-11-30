@@ -1,5 +1,7 @@
 import { apiGet, apiPost, toQuery } from './http';
 
+import type { UserSearchParams, UserSearchResult } from './users';
+
 // Mirrors the backend ManageZoneDto (ca.bc.gov.nrs.fta.range.dto),
 // which mirrors the legacy THE.FTA_631_RANGE_ZONE rec_range_zone_results record.
 export interface ManageZone {
@@ -48,4 +50,9 @@ export function saveRangeZone(
   req: ManageZoneAddRequest,
 ): Promise<{ rangeZoneCode: string; updated: number }> {
   return apiPost<{ rangeZoneCode: string; updated: number }>('/api/fta/admin/range-zones', req);
+}
+
+/** GET /api/fta/admin/range-zones/contacts — the zone contact picker's IDIR search. */
+export function searchZoneContacts(params: UserSearchParams): Promise<UserSearchResult> {
+  return apiGet<UserSearchResult>(`/api/fta/admin/range-zones/contacts${toQuery({ ...params })}`);
 }
