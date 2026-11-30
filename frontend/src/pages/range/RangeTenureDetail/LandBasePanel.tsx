@@ -1,4 +1,4 @@
-import { Add } from '@carbon/icons-react';
+import { Add, Map as MapIcon } from '@carbon/icons-react';
 import {
   Button,
   DatePicker,
@@ -20,6 +20,7 @@ import {
 } from '@carbon/react';
 import { useCallback, useState, type FC } from 'react';
 
+import { EmptyState } from '@/components/EmptyState/EmptyState';
 import { Modal } from '@/components/Modal';
 import { useNotification } from '@/context/notification/useNotification';
 import { useApiResource } from '@/hooks/useApiResource';
@@ -222,80 +223,92 @@ const LandBasePanel: FC<RangePanelProps> = ({ tenure, canEdit, onTenureChanged }
     </DatePicker>
   );
 
+  const addButton = (
+    <Button
+      kind="tertiary"
+      size="md"
+      renderIcon={Add}
+      disabled={!allowed}
+      onClick={() => openDialog(null)}
+    >
+      Add land base
+    </Button>
+  );
+
   return (
     <>
-      <header className="detail-tab__actions">
-        <Button
-          kind="tertiary"
-          size="md"
-          renderIcon={Add}
-          disabled={!allowed}
-          onClick={() => openDialog(null)}
-        >
-          Add land base
-        </Button>
-      </header>
-      <div className="bordered-table">
-        <TableContainer
-          title="Associated Land Base"
-          description={`${tenure.landBase.length} row(s)`}
-        >
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableHeader>Legal Description</TableHeader>
-                <TableHeader>PID</TableHeader>
-                <TableHeader>ID #</TableHeader>
-                <TableHeader>Type</TableHeader>
-                <TableHeader>Purpose</TableHeader>
-                <TableHeader>Fenced Pasture (ha)</TableHeader>
-                <TableHeader>Unfenced Pasture (ha)</TableHeader>
-                <TableHeader>Hay Field (ha)</TableHeader>
-                <TableHeader>Comment</TableHeader>
-                <TableHeader>Lease Start Date</TableHeader>
-                <TableHeader>Lease End Date</TableHeader>
-                <TableHeader>Actions</TableHeader>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {tenure.landBase.map((p, i) => (
-                <TableRow key={p.landBaseSkey ?? i}>
-                  <TableCell>{dash(p.description)}</TableCell>
-                  <TableCell>{dash(p.rangeLandBasePid)}</TableCell>
-                  <TableCell>{dash(p.rangeLandBaseId)}</TableCell>
-                  <TableCell>
-                    {codeDesc(p.rangeLandOwnershipTypeCode, p.rangeLandOwnershipTypeDesc)}
-                  </TableCell>
-                  <TableCell>{codeDesc(p.rangeLandPurposeCode, p.rangeLandPurposeDesc)}</TableCell>
-                  <TableCell>{num(p.fencedPasture)}</TableCell>
-                  <TableCell>{num(p.unfencedPasture)}</TableCell>
-                  <TableCell>{num(p.forageProduction)}</TableCell>
-                  <TableCell>{dash(p.landBaseComment)}</TableCell>
-                  <TableCell>{dash(p.leaseStartDate)}</TableCell>
-                  <TableCell>{dash(p.leaseEndDate)}</TableCell>
-                  <TableCell>
-                    <OverflowMenu
-                      size="sm"
-                      flipped
-                      aria-label="Row actions"
-                      iconDescription="Row actions"
-                      disabled={!allowed || p.landBaseSkey === null}
-                    >
-                      <OverflowMenuItem itemText="Edit" onClick={() => openDialog(p)} />
-                      <OverflowMenuItem
-                        itemText="Remove"
-                        isDelete
-                        hasDivider
-                        onClick={() => openRemove(p)}
-                      />
-                    </OverflowMenu>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      </div>
+      {tenure.landBase.length === 0 ? (
+        <EmptyState
+          icon={<MapIcon size={48} />}
+          title="No land base for this tenure"
+          body="Add the land the tenure covers."
+          action={<div className="detail-tab__empty-action">{addButton}</div>}
+        />
+      ) : (
+        <>
+          <header className="detail-tab__actions">{addButton}</header>
+          <div className="bordered-table">
+            <TableContainer title="Associated Land Base">
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableHeader>Legal Description</TableHeader>
+                    <TableHeader>PID</TableHeader>
+                    <TableHeader>ID #</TableHeader>
+                    <TableHeader>Type</TableHeader>
+                    <TableHeader>Purpose</TableHeader>
+                    <TableHeader>Fenced Pasture (ha)</TableHeader>
+                    <TableHeader>Unfenced Pasture (ha)</TableHeader>
+                    <TableHeader>Hay Field (ha)</TableHeader>
+                    <TableHeader>Comment</TableHeader>
+                    <TableHeader>Lease Start Date</TableHeader>
+                    <TableHeader>Lease End Date</TableHeader>
+                    <TableHeader>Actions</TableHeader>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {tenure.landBase.map((p, i) => (
+                    <TableRow key={p.landBaseSkey ?? i}>
+                      <TableCell>{dash(p.description)}</TableCell>
+                      <TableCell>{dash(p.rangeLandBasePid)}</TableCell>
+                      <TableCell>{dash(p.rangeLandBaseId)}</TableCell>
+                      <TableCell>
+                        {codeDesc(p.rangeLandOwnershipTypeCode, p.rangeLandOwnershipTypeDesc)}
+                      </TableCell>
+                      <TableCell>
+                        {codeDesc(p.rangeLandPurposeCode, p.rangeLandPurposeDesc)}
+                      </TableCell>
+                      <TableCell>{num(p.fencedPasture)}</TableCell>
+                      <TableCell>{num(p.unfencedPasture)}</TableCell>
+                      <TableCell>{num(p.forageProduction)}</TableCell>
+                      <TableCell>{dash(p.landBaseComment)}</TableCell>
+                      <TableCell>{dash(p.leaseStartDate)}</TableCell>
+                      <TableCell>{dash(p.leaseEndDate)}</TableCell>
+                      <TableCell>
+                        <OverflowMenu
+                          size="sm"
+                          flipped
+                          aria-label="Row actions"
+                          iconDescription="Row actions"
+                          disabled={!allowed || p.landBaseSkey === null}
+                        >
+                          <OverflowMenuItem itemText="Edit" onClick={() => openDialog(p)} />
+                          <OverflowMenuItem
+                            itemText="Remove"
+                            isDelete
+                            hasDivider
+                            onClick={() => openRemove(p)}
+                          />
+                        </OverflowMenu>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </div>
+        </>
+      )}
 
       {/* Save — legacy's edit row. */}
       <Modal

@@ -110,6 +110,7 @@ class RangeAuthorizationRulesTest {
     // Range admin and billing: FTA_ADMIN and the headquarters range role, every method.
     "GET, /api/fta/admin/range-zones, " + SENIOR + ", 404",
     "POST, /api/fta/admin/range-zones, " + SENIOR + ", 404",
+    "GET, /api/fta/admin/range-zones/contacts, " + SENIOR + ", 404",
     "GET, /api/fta/admin/archive-tenures, " + SENIOR + ", 404",
     "POST, /api/fta/admin/archive-tenures, " + SENIOR + ", 404",
     "GET, /api/fta/admin/billing/instructions, " + SENIOR + ", 404",
@@ -125,6 +126,8 @@ class RangeAuthorizationRulesTest {
     "GET, /api/fta/admin/billing/instructions, " + ADMIN + ", 404",
     // ...not to the district range role, nor to the roles that read everything.
     "GET, /api/fta/admin/range-zones, " + DISTRICT + ", 403",
+    "GET, /api/fta/admin/range-zones/contacts, " + DISTRICT + ", 403",
+    "GET, /api/fta/admin/range-zones/contacts, " + VIEWER + ", 403",
     "GET, /api/fta/admin/billing/instructions, " + DISTRICT + ", 403",
     "PUT, /api/fta/admin/rates, " + DISTRICT + ", 403",
     "GET, /api/fta/admin/rates, " + VIEWER + ", 403",

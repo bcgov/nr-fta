@@ -59,7 +59,7 @@ public class CodeListService {
    * <p>Ordering is on the code, which is also the order the labels read in, so
    * the prefixes run A01, A02, B01 down the list. The two lists that do not use
    * this helper — org units and range zones — compose the same shape in their
-   * own SQL.
+   * own SQL; range unit statuses show their description alone.
    */
   private static String codeSql(String column, String table) {
     return """
@@ -174,14 +174,15 @@ public class CodeListService {
   /**
    * Range tenure statuses, for FTA001R's Status (legacy {@code fta.lookup.rangeTenureStatusCode},
    * {@code FTA_CODE_LISTS.GET_RANGE_TENURE_STATUS_CODE} with valid-only N): every code, expired
-   * ones too, by code — as {@link #rangeFileTypes()} for its File Type.
+   * ones too, by code — as {@link #rangeFileTypes()} for its File Type. Labelled by description
+   * alone, as the range tenure page shows a status.
    */
   @Cacheable(cacheNames = CodeListCacheConfiguration.CODE_LISTS, key = "#root.methodName")
   public List<CodeOptionDto> rangeTenureStatuses() {
     return jdbc.query(
         """
         SELECT range_tenure_status_code AS code,
-               range_tenure_status_code || ' - ' || description AS description
+               description
           FROM the.range_tenure_status_code
          ORDER BY range_tenure_status_code
         """,
@@ -260,12 +261,22 @@ public class CodeListService {
         codeSql("map_notation_type_code", "the.map_notation_type_code"), MAPPER);
   }
 
-  /** Range unit statuses, for the FTA006 range unit / pasture search. */
+  /**
+   * Range unit statuses, for the FTA006 range unit / pasture search and the range unit page.
+   * Labelled by description alone, without the usual code prefix.
+   */
   @Cacheable(cacheNames = CodeListCacheConfiguration.CODE_LISTS, key = "#root.methodName")
   public List<CodeOptionDto> rangeUnitStatuses() {
-    return jdbc.query(
-        codeSql("range_unit_status_code", "the.range_unit_status_code"), MAPPER);
+    return jdbc.query(RANGE_UNIT_STATUSES_SQL, MAPPER);
   }
+
+  static final String RANGE_UNIT_STATUSES_SQL = """
+      SELECT range_unit_status_code AS code,
+             description
+        FROM the.range_unit_status_code
+       WHERE SYSDATE BETWEEN effective_date AND expiry_date
+       ORDER BY range_unit_status_code
+      """;
 
   /**
    * Range zones, for the FTA001R range tenure search.

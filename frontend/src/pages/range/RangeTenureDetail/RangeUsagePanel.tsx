@@ -1,4 +1,4 @@
-import { Add, RecentlyViewed } from '@carbon/icons-react';
+import { Add, Calendar, RecentlyViewed } from '@carbon/icons-react';
 import {
   Button,
   Checkbox,
@@ -20,6 +20,7 @@ import {
 } from '@carbon/react';
 import { useCallback, useState, type FC, type ReactNode } from 'react';
 
+import { EmptyState } from '@/components/EmptyState/EmptyState';
 import { Modal } from '@/components/Modal';
 import { useNotification } from '@/context/notification/useNotification';
 import { useApiResource } from '@/hooks/useApiResource';
@@ -54,9 +55,17 @@ const UsageTable: FC<{
   actions?: (row: RangeUsage) => ReactNode;
 }> = ({ title, rows, hay, history = false, actions }) => {
   const reduction = hay ? 'Reduction' : 'Non-Use';
+  if (rows.length === 0)
+    return (
+      <EmptyState
+        icon={<Calendar size={48} />}
+        title={history ? 'No usage history' : 'No range usage for this tenure'}
+        body={history ? 'No earlier years are recorded.' : 'Add a year to record its use.'}
+      />
+    );
   return (
     <div className="bordered-table">
-      <TableContainer title={title} description={`${rows.length} row(s)`}>
+      <TableContainer title={title}>
         <Table>
           <TableHead>
             <TableRow>

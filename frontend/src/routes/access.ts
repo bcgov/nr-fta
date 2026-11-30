@@ -18,12 +18,14 @@ import type { FamLoginUser, ROLE_TYPE } from '@/context/auth/types';
  *                                                         to HQ by Submit to HQ; its
  *                                                         certificate print also marks
  *                                                         the mark issued (HN → HI)
- *   FTA_HARVEST_AUTH_       all except Admin              cutting permit and cut block writes,
- *     SENIOR_ADMIN                                        in any district; read-only elsewhere
- *   FTA_HARVEST_AUTH_       all except Admin              as senior, without suspensions,
- *     DISTRICT_ADMIN                                      conditions, postponements, relabel,
+ *   FTA_HARVEST_AUTH_       all except Admin and          cutting permit and cut block writes,
+ *     SENIOR_ADMIN          Apportionment                 in any district; read-only elsewhere
+ *   FTA_HARVEST_AUTH_       all except Admin and          as senior, without suspensions,
+ *     DISTRICT_ADMIN        Apportionment                 conditions, postponements, relabel,
  *                                                         delete, or post-issue terms and rollbacks
- *   FTA_VIEWER              all except Admin              read-only (GET only)
+ *   FTA_VIEWER              all except Admin,             read-only (GET only)
+ *                           Application Metrics Export
+ *                           and Apportionment
  *   FTA_RANGE_              Range Tenures + Range Units   range reads; range file edits in its
  *     DISTRICT_ADMIN        search, the range details     districts (mayEditRangeDistrict)
  *   FTA_RANGE_              as district, plus the range   range file edits in every district;
@@ -121,8 +123,8 @@ function isAptPath(pathname: string): boolean {
 
 /**
  * Whether the user holds an APT role (FTA_APT_ADMIN or FTA_APT_VIEWER) among any of their roles,
- * not just the effective one. The roles that read all of FTA reach the APT pages by their own
- * rules; this is what keeps them open to an APT role outranked by a narrower one.
+ * not just the effective one. Apart from these, only FTA_ADMIN opens the APT pages (PAGE_ROLES);
+ * this is what keeps them open to an APT role outranked by another role.
  */
 export function holdsAptRole(user: FamLoginUser | null | undefined): boolean {
   const held = user?.privileges ?? {};
@@ -221,9 +223,6 @@ const RANGE_PAGES: readonly string[] = [
   '/search/range-unit',
   '/range/:agreementId',
   '/range-unit/:unitId',
-  // FTA008 Application Metrics Export: legacy put it on every role's Search menu, the range
-  // tech's included.
-  '/search/metrics',
 ];
 
 /**
@@ -263,6 +262,16 @@ function isPathAllowedForRangeRole(role: ROLE_TYPE, pathname: string): boolean {
  */
 const PAGE_ROLES: ReadonlyArray<{ prefix: string; roles: ROLE_TYPE[] }> = [
   { prefix: '/admin', roles: ['FTA_ADMIN'] },
+  // FTA electronic submission upload: FTA_ADMIN until the BCeID submitter role is added.
+  { prefix: '/submissions', roles: ['FTA_ADMIN'] },
+  // Apportionment: legacy APT2 was its own application, open only to APT_VIEWER and APT_EDITOR,
+  // so of the FTA roles only FTA_ADMIN sees it. The APT roles are let in by holdsAptRole.
+  { prefix: APT_PATH_PREFIX, roles: ['FTA_ADMIN'] },
+  // FTA008 Application Metrics Export reports cutting permit applications: the harvest roles'.
+  {
+    prefix: '/search/metrics',
+    roles: ['FTA_ADMIN', 'FTA_HARVEST_AUTH_SENIOR_ADMIN', 'FTA_HARVEST_AUTH_DISTRICT_ADMIN'],
+  },
 ];
 
 /**

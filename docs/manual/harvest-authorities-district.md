@@ -1,6 +1,6 @@
 # Harvest Authorities guide for District Administrators
 
-For **Harvest Authorization District Administrators**. Harvest authorities
+For **Harvesting Authority District Administrators**. Harvest authorities
 are the cutting permits issued under a timber tenure and the cut blocks
 harvested under them. You find permits and blocks, add a cutting permit to a
 tenure, keep a permit's details up to date, retire closed permits, and add
@@ -323,7 +323,7 @@ Oil and gas permits (file type A11) are read-only for everyone.
 
 ## What you can do
 
-| Task | Harvest Authorization District Administrator |
+| Task | Harvesting Authority District Administrator |
 |---|---|
 | Search permits and cut blocks; open their details | Yes, any district |
 | Add a cutting permit; edit a permit | Yes |

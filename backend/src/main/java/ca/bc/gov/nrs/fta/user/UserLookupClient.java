@@ -3,6 +3,7 @@ package ca.bc.gov.nrs.fta.user;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.net.URI;
 import java.time.Duration;
+import java.util.List;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,7 +19,8 @@ import org.springframework.web.client.RestClient;
 /**
  * Client for <b>nr-user-lookup-api</b> — the shared BC Gov service that resolves IDIR
  * identities. FTA uses it to show the people behind the {@code IDIR\USERNAME} values its
- * audit columns hold. Copied from REPT's client, keeping only the exact lookup FTA needs.
+ * audit columns hold, and to find a user by id or name (Manage Zone's contact). Copied from
+ * REPT's and FSP's clients, keeping only the exact lookup and the IDIR search.
  *
  * <p>Base path {@code /api/v1/user-lookup}. Every call carries a Keycloak
  * {@code client_credentials} bearer token minted from FTA's own service account (see
@@ -42,6 +44,7 @@ public class UserLookupClient {
   private static final Logger LOG = LoggerFactory.getLogger(UserLookupClient.class);
 
   private static final String IDIR_DETAIL_PATH = "/api/v1/user-lookup/idir-account-detail";
+  private static final String IDIR_SEARCH_PATH = "/api/v1/user-lookup/idir-users/search";
 
   private final RestClient http;
   private final ClientCredentialsTokenSource clientCredentials;
@@ -120,6 +123,44 @@ public class UserLookupClient {
         resp.userId(), resp.guid(), resp.firstName(), resp.lastName(), resp.email()));
   }
 
+  /**
+   * IDIR users whose id, first name or last name start with the given values (blank ones are
+   * left out) via {@code POST /idir-users/search}. Empty when the lookup is not configured or
+   * every value is blank.
+   */
+  public List<IdirUser> searchIdir(String userId, String firstName, String lastName) {
+    String u = blankToNull(userId);
+    String f = blankToNull(firstName);
+    String l = blankToNull(lastName);
+    if (!configured || (u == null && f == null && l == null)) {
+      return List.of();
+    }
+    SearchIdirUsersResponse resp = http.post()
+        .uri(uriBuilder -> {
+          uriBuilder.path(IDIR_SEARCH_PATH);
+          if (u != null) {
+            uriBuilder.queryParam("userId", u);
+          }
+          if (f != null) {
+            uriBuilder.queryParam("firstName", f);
+          }
+          if (l != null) {
+            uriBuilder.queryParam("lastName", l);
+          }
+          URI uri = uriBuilder.build();
+          LOG.debug("user-lookup idir search: {}", uri);
+          return uri;
+        })
+        .headers(this::applyAuth)
+        .retrieve()
+        .body(SearchIdirUsersResponse.class);
+    return resp == null || resp.items() == null ? List.of() : resp.items();
+  }
+
+  private static String blankToNull(String s) {
+    return StringUtils.hasText(s) ? s.trim() : null;
+  }
+
   private void applyAuth(HttpHeaders headers) {
     if (clientCredentials == null) {
       return;
@@ -130,10 +171,14 @@ public class UserLookupClient {
     }
   }
 
-  /** An IDIR user as returned by account-detail. */
+  /** An IDIR user as returned by account-detail and search. */
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record IdirUser(
       String userId, String guid, String firstName, String lastName, String email) {}
+
+  /** Wire shape of {@code POST /idir-users/search}. */
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  private record SearchIdirUsersResponse(List<IdirUser> items) {}
 
   /** Wire shape of {@code GET /idir-account-detail}. */
   @JsonIgnoreProperties(ignoreUnknown = true)

@@ -30,7 +30,8 @@ import org.springframework.web.servlet.config.annotation.EnableWebMvc;
  * Pins who reaches the apportionment (APT) endpoints. A 403 is the filter chain refusing; a 404
  * means the request got past it, as no controller is loaded here. Legacy APT2 had two roles:
  * APT_VIEWER (every read and report), now FTA_APT_VIEWER, and APT_EDITOR (every write), now
- * FTA_APT_ADMIN. Both reach APT and nothing else in FTA.
+ * FTA_APT_ADMIN. Both reach APT and nothing else in FTA; of the FTA roles only FTA_ADMIN reaches
+ * APT, as no FTA role could open APT2.
  */
 @SpringJUnitWebConfig(AptAuthorizationRulesTest.Config.class)
 @DisplayName("Unit Test | APT authorization URL rules")
@@ -40,6 +41,7 @@ class AptAuthorizationRulesTest {
   private static final String APT_VIEWER = "FTA_APT_VIEWER";
   private static final String VIEWER = "FTA_VIEWER";
   private static final String SENIOR = "FTA_HARVEST_AUTH_SENIOR_ADMIN";
+  private static final String DISTRICT = "FTA_HARVEST_AUTH_DISTRICT_ADMIN";
   private static final String TIMBER_MARK = "FTA_TIMBER_MARK_HEADQUARTERS_ADMIN";
   private static final String ADMIN = "FTA_ADMIN";
 
@@ -79,14 +81,20 @@ class AptAuthorizationRulesTest {
     "POST, /api/fta/apt/management-units, " + APT_VIEWER + ", 403",
     "PUT, /api/fta/apt/licences/A12345, " + APT_VIEWER + ", 403",
     "DELETE, /api/fta/apt/commitments/1, " + APT_VIEWER + ", 403",
-    // APT reads and reports: both APT roles, and every role that reads FTA.
+    // APT reads and reports: both APT roles and FTA_ADMIN.
     "GET, /api/fta/apt/management-units, " + APT_VIEWER + ", 404",
     "GET, /api/fta/apt/reports/APTR011, " + APT_VIEWER + ", 404",
     "GET, /api/fta/apt/reports/APTR011/csv, " + APT_VIEWER + ", 404",
     "GET, /api/fta/apt/management-units, " + APT + ", 404",
-    "GET, /api/fta/apt/management-units, " + VIEWER + ", 404",
-    "GET, /api/fta/apt/management-units, " + SENIOR + ", 404",
     "GET, /api/fta/apt/management-units, " + ADMIN + ", 404",
+    "GET, /api/fta/apt/reports/APTR011, " + ADMIN + ", 404",
+    // No other FTA role reads APT: legacy APT2 let in only APT_VIEWER and APT_EDITOR.
+    "GET, /api/fta/apt/management-units, " + VIEWER + ", 403",
+    "GET, /api/fta/apt/management-units, " + SENIOR + ", 403",
+    "GET, /api/fta/apt/management-units, " + DISTRICT + ", 403",
+    "GET, /api/fta/apt/licences, " + TIMBER_MARK + ", 403",
+    "GET, /api/fta/apt/reports/APTR011, " + VIEWER + ", 403",
+    "GET, /api/fta/apt/reports/APTR011/csv, " + SENIOR + ", 403",
     // The forest client type-ahead, for Create relationship: FTA_APT_ADMIN only of the APT roles.
     "GET, /api/fta/clients/suggest, " + APT + ", 404",
     "GET, /api/fta/clients/suggest, " + APT_VIEWER + ", 403",

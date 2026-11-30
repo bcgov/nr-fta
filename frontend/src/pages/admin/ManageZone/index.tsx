@@ -20,12 +20,14 @@ import { EmptyState } from '@/components/EmptyState/EmptyState';
 import { Modal } from '@/components/Modal';
 import SectionTile from '@/components/SectionTile';
 import UserName from '@/components/UserName';
+import UserSearchModal from '@/components/UserSearchModal';
 import { useNotification } from '@/context/notification/useNotification';
 import PageLayout from '@/pages/PageLayout';
 import { getDistrictOrgUnits, type CodeOption } from '@/services/codeLists';
 import {
   saveRangeZone,
   searchRangeZones,
+  searchZoneContacts,
   type ManageZone as RangeZone,
 } from '@/services/manage_zone';
 
@@ -59,8 +61,9 @@ const districtLabel = (z: RangeZone) =>
 /**
  * FTA631R — Manage Zone, as legacy THE.FTA_631_RANGE_ZONE: pick a district to list its range
  * zones, add one or update one (the zone code is fixed once saved). Legacy picked the contact
- * from the district's range technicians in WebADE; here the contact is an IDIR user id, which the
- * server checks against IDIR and takes the name from.
+ * from the district's range technicians in WebADE; here the contact is an IDIR user, found by id or
+ * name in the Find user dialog (or typed), which the server checks against IDIR and takes the
+ * name from.
  */
 const ManageZone: FC = () => {
   const notify = useNotification();
@@ -82,6 +85,10 @@ const ManageZone: FC = () => {
   });
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
+  // The Find user dialog replaces the zone dialog while open (Carbon traps focus in one modal).
+  const [findingContact, setFindingContact] = useState(false);
+  // The picked contact's name, shown under the field until the id is changed by hand.
+  const [contactName, setContactName] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -140,6 +147,7 @@ const ManageZone: FC = () => {
       email: z?.contactEmailAddress ?? '',
     });
     setErrors({});
+    setContactName('');
     setOpen(true);
   };
 
@@ -274,7 +282,7 @@ const ManageZone: FC = () => {
       )}
 
       <Modal
-        open={open}
+        open={open && !findingContact}
         passiveModal
         size="sm"
         className="detail-dialog"
@@ -317,17 +325,32 @@ const ManageZone: FC = () => {
             disabled={saving}
             onChange={(e) => set('description', e.target.value)}
           />
-          <TextInput
-            id="zone-form-contact"
-            labelText="Contact (IDIR user id)"
-            value={form.contactUserId}
-            maxLength={64}
-            autoComplete="off"
-            invalid={!!errors.contactUserId}
-            invalidText={errors.contactUserId}
-            disabled={saving}
-            onChange={(e) => set('contactUserId', e.target.value)}
-          />
+          <div className="user-picker">
+            <TextInput
+              id="zone-form-contact"
+              labelText="Contact (IDIR user id)"
+              value={form.contactUserId}
+              maxLength={64}
+              autoComplete="off"
+              helperText={contactName || undefined}
+              invalid={!!errors.contactUserId}
+              invalidText={errors.contactUserId}
+              disabled={saving}
+              onChange={(e) => {
+                set('contactUserId', e.target.value);
+                setContactName('');
+              }}
+            />
+            <Button
+              kind="tertiary"
+              size="md"
+              renderIcon={SearchIcon}
+              disabled={saving}
+              onClick={() => setFindingContact(true)}
+            >
+              Find user
+            </Button>
+          </div>
           <div className="detail-dialog__pair">
             <TextInput
               id="zone-form-phone"
@@ -363,6 +386,18 @@ const ManageZone: FC = () => {
           </Button>
         </div>
       </Modal>
+
+      <UserSearchModal
+        open={findingContact}
+        heading="Find contact"
+        label={editing ? `Zone ${editing.rangeZoneCode}` : 'New zone'}
+        search={searchZoneContacts}
+        onClose={() => setFindingContact(false)}
+        onSelect={(u) => {
+          set('contactUserId', u.userId);
+          setContactName(u.displayName);
+        }}
+      />
     </PageLayout>
   );
 };

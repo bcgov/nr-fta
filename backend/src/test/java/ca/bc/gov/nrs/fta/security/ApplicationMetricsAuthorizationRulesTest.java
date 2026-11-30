@@ -27,10 +27,9 @@ import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 
 /**
  * Pins who reaches the FTA008 Application Metrics Export. A 403 is the filter chain refusing; a
- * 404 means the request got past it, as no controller is loaded here. It is a Search menu read:
- * FTA_ADMIN, FTA_VIEWER, the harvest roles and both range roles (legacy gave it to every role,
- * the range tech's included), as the page's route (routes/access.ts); not the timber mark or APT
- * roles, whose allow-lists leave it out.
+ * 404 means the request got past it, as no controller is loaded here. It reports cutting permit
+ * applications, so only FTA_ADMIN and the two harvest roles reach it, as the page's route
+ * (routes/access.ts).
  */
 @SpringJUnitWebConfig(ApplicationMetricsAuthorizationRulesTest.Config.class)
 @DisplayName("Unit Test | FTA008 application metrics URL rules")
@@ -59,13 +58,13 @@ class ApplicationMetricsAuthorizationRulesTest {
   @ParameterizedTest(name = "{0} {1} as {2} is {3}")
   @CsvSource({
     "GET, /api/fta/application-metrics/export, FTA_ADMIN, 404",
-    "GET, /api/fta/application-metrics/export, FTA_VIEWER, 404",
+    "GET, /api/fta/application-metrics/export, FTA_VIEWER, 403",
     "GET, /api/fta/application-metrics/export, FTA_HARVEST_AUTH_SENIOR_ADMIN, 404",
     "GET, /api/fta/application-metrics/export, FTA_HARVEST_AUTH_DISTRICT_ADMIN, 404",
     "GET, /api/fta/application-metrics/export, FTA_TIMBER_MARK_HEADQUARTERS_ADMIN, 403",
     "GET, /api/fta/application-metrics/export, FTA_TIMBER_MARK_DISTRICT_ADMIN, 403",
-    "GET, /api/fta/application-metrics/export, FTA_RANGE_HEADQUARTERS_ADMIN, 404",
-    "GET, /api/fta/application-metrics/export, FTA_RANGE_DISTRICT_ADMIN, 404",
+    "GET, /api/fta/application-metrics/export, FTA_RANGE_HEADQUARTERS_ADMIN, 403",
+    "GET, /api/fta/application-metrics/export, FTA_RANGE_DISTRICT_ADMIN, 403",
     "GET, /api/fta/application-metrics/export, FTA_APT_ADMIN, 403",
     "GET, /api/fta/application-metrics/export, FTA_APT_VIEWER, 403",
     "GET, /api/fta/application-metrics/export, NONE, 403",

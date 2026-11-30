@@ -47,6 +47,7 @@ import TimberMarkSearch from './pages/search/TimberMarkSearch';
 import ClientSearch from './pages/search/ClientSearch';
 import ManagementUnitSearch from './pages/search/ManagementUnitSearch';
 import ApplicationMetrics from './pages/search/ApplicationMetrics';
+import SubmissionUpload from './pages/submissions/SubmissionUpload';
 import AptManagementUnitSearch from './pages/apt/ManagementUnitSearch';
 import AptManagementUnitHistory from './pages/apt/ManagementUnitHistory';
 import AptManagementUnitDetail from './pages/apt/ManagementUnitDetail';
@@ -133,6 +134,7 @@ export default function App() {
           <Route path="/search/range-tenure" element={guarded(withLayout(<RangeTenureSearch />))} />
           <Route path="/search/range-unit" element={guarded(withLayout(<RangeUnitSearch />))} />
           <Route path="/search/metrics" element={guarded(withLayout(<ApplicationMetrics />))} />
+          <Route path="/submissions/upload" element={guarded(withLayout(<SubmissionUpload />))} />
           <Route path="/search/client" element={guarded(withLayout(<ClientSearch />))} />
           <Route
             path="/search/management-unit"

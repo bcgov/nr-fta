@@ -306,5 +306,5 @@ data as a CSV file. The CSV doesn't use the inputs. The reports are:
 | Edit a licence's FOA type, replacement details and comments | No | Yes |
 | Create or delete linkages | No | Yes |
 
-Administrators, Viewers and the harvest authorization roles can also open
-the Apportionment screens. Of those, only Administrators can change records.
+Administrators can also open the Apportionment screens and change records.
+No other role can open them.

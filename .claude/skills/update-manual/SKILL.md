@@ -17,8 +17,8 @@ change in an area usually touches both of that area's guides:
 |---|---|---|---|
 | Timber Marks, Headquarters | Timber Mark Headquarters Administrator, Administrator | `docs/manual/timber-marks-headquarters.md` | `docs/manual/FTA-Timber-Marks-Headquarters-Guide.pdf` |
 | Timber Marks, District | Timber Mark District Administrator | `docs/manual/timber-marks-district.md` | `docs/manual/FTA-Timber-Marks-District-Guide.pdf` |
-| Harvest Authorities, Senior | Harvest Authorization Senior Administrator, Administrator | `docs/manual/harvest-authorities-senior.md` | `docs/manual/FTA-Harvest-Authorities-Senior-Guide.pdf` |
-| Harvest Authorities, District | Harvest Authorization District Administrator | `docs/manual/harvest-authorities-district.md` | `docs/manual/FTA-Harvest-Authorities-District-Guide.pdf` |
+| Harvest Authorities, Senior | Harvesting Authority Senior Administrator, Administrator | `docs/manual/harvest-authorities-senior.md` | `docs/manual/FTA-Harvest-Authorities-Senior-Guide.pdf` |
+| Harvest Authorities, District | Harvesting Authority District Administrator | `docs/manual/harvest-authorities-district.md` | `docs/manual/FTA-Harvest-Authorities-District-Guide.pdf` |
 | Apportionment | Apportionment Administrator and Apportionment Viewer (one guide; Administrator-only tasks are marked) | `docs/manual/apportionment.md` | `docs/manual/FTA-Apportionment-Guide.pdf` |
 
 Put a task in a guide only if its reader can do it; a task the other role

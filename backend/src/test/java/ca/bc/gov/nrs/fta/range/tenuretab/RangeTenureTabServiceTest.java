@@ -96,9 +96,9 @@ class RangeTenureTabServiceTest {
     when(tenureLookups.mgmtUnitExists(anyString(), any())).thenReturn(true);
     when(tenureLookups.expiryMatchesTerm(anyString(), anyString(), anyString(), anyString()))
         .thenReturn(true);
-    when(lookups.statuses()).thenReturn(List.of(new CodeOptionDto("A", "A - Active"),
+    when(lookups.statuses()).thenReturn(List.of(new CodeOptionDto("A", "Active"),
         new CodeOptionDto("CA", "CA - Cancelled"), new CodeOptionDto("PA", "PA - Pending")));
-    when(lookups.allStatuses()).thenReturn(List.of(new CodeOptionDto("A", "A - Active")));
+    when(lookups.allStatuses()).thenReturn(List.of(new CodeOptionDto("A", "Active")));
     when(lookups.fileTypes()).thenReturn(List.of(new CodeOptionDto("E01", "E01 - Grazing"),
         new CodeOptionDto("E02", "E02 - Grazing Permit"), new CodeOptionDto("H01", "H01 - Hay")));
     when(lookups.allFileTypes()).thenReturn(List.of(new CodeOptionDto("E01", "E01 - Grazing")));
@@ -142,7 +142,7 @@ class RangeTenureTabServiceTest {
     RangeTenureTabDto dto = service.get("RAN001");
 
     assertThat(dto.values()).containsEntry("fileStatusSt", "A").containsEntry("issueYear", "2015");
-    assertThat(dto.descriptions()).containsEntry("fileStatusSt", "A - Active")
+    assertThat(dto.descriptions()).containsEntry("fileStatusSt", "Active")
         .containsEntry("fileTypeCode", "E01 - Grazing")
         .containsEntry("zoneDescription", "North zone")
         .containsEntry("zoneContact", "Jane Smith");

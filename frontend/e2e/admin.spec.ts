@@ -67,6 +67,6 @@ test('the billing reports cannot be submitted until their criteria are chosen', 
   for (const target of [PAGES.billingPre, PAGES.billingPost]) {
     await gotoPage(page, target);
     await settled(page);
-    await expect(page.getByRole('main').getByRole('button', { name: 'Submit' })).toBeDisabled();
+    await expect(page.getByRole('main').getByRole('button', { name: 'Download' })).toBeDisabled();
   }
 });

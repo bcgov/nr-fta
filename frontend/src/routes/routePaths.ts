@@ -1,4 +1,4 @@
-import { ChartPie, Document, Search, Settings, Tag } from '@carbon/icons-react';
+import { ChartPie, Document, Search, Settings, Sprout, Tag } from '@carbon/icons-react';
 
 import type { FamLoginUser, ROLE_TYPE } from '@/context/auth/types';
 
@@ -17,9 +17,11 @@ import type { ComponentType } from 'react';
 // Tenures, Private Marks, Recreation and Admin. Labels and order below are
 // legacy's verbatim, including where they read oddly.
 //
-// Five deliberate departures from legacy, each noted at the point it applies:
+// Six deliberate departures from legacy, each noted at the point it applies:
 //   - Entries under Search drop legacy's "Search" suffix, as the heading already
 //     says it: Tenure Search is Tenures here.
+//   - Range has a heading of its own: the range searches and the range admin and
+//     billing screens, which legacy spread over Search and Admin.
 //   - Recreation is not here at all: that work moved to a separate internal
 //     forestry application, so its menu and its Recreation Search entry are
 //     dropped rather than left pointing nowhere.
@@ -82,18 +84,6 @@ const NAV: MenuSection[] = [
       },
       { id: 'search-cut-block', label: 'Cut Blocks', path: '/search/cut-block' },
       {
-        id: 'search-range-tenure',
-        label: 'Range Tenures',
-        path: '/search/range-tenure',
-      },
-      // Not on the legacy menu: FTA006 was reachable only from within the
-      // Range screens. It has a search screen here, so it is offered directly.
-      {
-        id: 'search-range-unit',
-        label: 'Range Units',
-        path: '/search/range-unit',
-      },
-      {
         id: 'search-metrics',
         label: 'Application Metrics Export',
         path: '/search/metrics',
@@ -113,7 +103,11 @@ const NAV: MenuSection[] = [
     id: 'tenures',
     label: 'Tenures',
     icon: Document,
-    items: [{ id: 'tenure-detail', label: 'Tenure List', path: '/tenures' }],
+    items: [
+      { id: 'tenure-detail', label: 'Tenure List', path: '/tenures' },
+      // Not in legacy FTA: licensees uploaded these through ESF.
+      { id: 'submission-upload', label: 'Upload Submission', path: '/submissions/upload' },
+    ],
   },
   {
     id: 'private-marks',
@@ -126,44 +120,27 @@ const NAV: MenuSection[] = [
       { id: 'marks-list', label: 'Application List', path: '/marks' },
     ],
   },
-  // Not in legacy FTA: the APT2 application (nr-apt2), folded in. Its four top-level screens,
-  // in APT2's order; the rest are reached from a management unit or licence.
+  // Not in legacy: its Range searches sat under Search and its range admin and billing screens
+  // under Admin. Grouped here so the range work is in one place.
   {
-    id: 'apportionment',
-    label: 'Apportionment',
-    icon: ChartPie,
+    id: 'range',
+    label: 'Range',
+    icon: Sprout,
     items: [
-      { id: 'apt-management-units', label: 'Management Units', path: '/apt/management-units' },
-      { id: 'apt-licences', label: 'Licences', path: '/apt/licences' },
-      { id: 'apt-linkages', label: 'Linkages', path: '/apt/linkages' },
-      { id: 'apt-reports', label: 'Reports', path: '/apt/reports' },
-    ],
-  },
-  {
-    id: 'admin',
-    label: 'Administration',
-    icon: Settings,
-    // FTA_ADMIN's, but for the range admin and billing screens, which FTA_RANGE_HEADQUARTERS_ADMIN
-    // opens too: routes/access.ts decides each entry.
-    items: [
-      { id: 'admin-audit', label: 'Audit Report', path: '/admin/audit' },
       {
-        id: 'admin-rents-fees',
-        label: 'Annual Rents and Fees Preparation',
-        path: '/admin/rents-fees',
+        id: 'search-range-tenure',
+        label: 'Range Tenures',
+        path: '/search/range-tenure',
       },
+      // Not on the legacy menu: FTA006 was reachable only from within the
+      // Range screens. It has a search screen here, so it is offered directly.
       {
-        id: 'admin-mark-transfer',
-        label: 'Timber Mark Transfer',
-        path: '/admin/mark-transfer',
+        id: 'search-range-unit',
+        label: 'Range Units',
+        path: '/search/range-unit',
       },
       // Legacy: Admin > Range Admin Functions > Manage Zone.
       { id: 'admin-range-zone', label: 'Manage Zone', path: '/admin/range-zone' },
-      {
-        id: 'admin-org-unit',
-        label: 'Organization Unit Maintenance',
-        path: '/admin/org-unit',
-      },
       // Legacy: Admin > Range Billing Menu > Calculate Range Bills > these four.
       {
         id: 'admin-billing-tenure',
@@ -201,6 +178,42 @@ const NAV: MenuSection[] = [
       // Legacy lists Archive Tenures twice — under Range Admin Functions and
       // again under Range Billing Menu, both pointing at FTA640. Once here.
       { id: 'admin-archive', label: 'Archive Tenures', path: '/admin/archive' },
+    ],
+  },
+  // Not in legacy FTA: the APT2 application (nr-apt2), folded in. Its four top-level screens,
+  // in APT2's order; the rest are reached from a management unit or licence.
+  {
+    id: 'apportionment',
+    label: 'Apportionment',
+    icon: ChartPie,
+    items: [
+      { id: 'apt-management-units', label: 'Management Units', path: '/apt/management-units' },
+      { id: 'apt-licences', label: 'Licences', path: '/apt/licences' },
+      { id: 'apt-linkages', label: 'Linkages', path: '/apt/linkages' },
+      { id: 'apt-reports', label: 'Reports', path: '/apt/reports' },
+    ],
+  },
+  {
+    id: 'admin',
+    label: 'Administration',
+    icon: Settings,
+    items: [
+      { id: 'admin-audit', label: 'Audit Report', path: '/admin/audit' },
+      {
+        id: 'admin-rents-fees',
+        label: 'Annual Rents and Fees Preparation',
+        path: '/admin/rents-fees',
+      },
+      {
+        id: 'admin-mark-transfer',
+        label: 'Timber Mark Transfer',
+        path: '/admin/mark-transfer',
+      },
+      {
+        id: 'admin-org-unit',
+        label: 'Organization Unit Maintenance',
+        path: '/admin/org-unit',
+      },
     ],
   },
 ];
