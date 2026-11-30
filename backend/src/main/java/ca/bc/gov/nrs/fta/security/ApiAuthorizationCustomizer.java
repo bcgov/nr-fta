@@ -20,9 +20,10 @@ import org.springframework.stereotype.Component;
  * <h3>Role matrix</h3>
  * <ul>
  *   <li><strong>FTA_ADMIN</strong> — full CRUD on every {@code /api/**} endpoint</li>
- *   <li><strong>FTA_VIEWER</strong> — {@code GET /api/**} + {@code POST /api/reports/**}
- *       (report generation) + {@code POST /api/fta/users/resolve} (display names, a read); all
- *       other write methods are rejected with 403</li>
+ *   <li><strong>FTA_VIEWER</strong> — {@code GET /api/**} except apportionment
+ *       ({@code /api/fta/apt/**}) + {@code POST /api/reports/**} (report generation) +
+ *       {@code POST /api/fta/users/resolve} (display names, a read); all other write methods are
+ *       rejected with 403</li>
  *   <li><strong>FTA_TIMBER_MARK_HEADQUARTERS_ADMIN</strong> and
  *       <strong>FTA_TIMBER_MARK_DISTRICT_ADMIN</strong> (identical here; they differ only in
  *       what printing a certificate does) — an allow-list: {@code GET} on the endpoints behind
@@ -42,7 +43,8 @@ import org.springframework.stereotype.Component;
  *       {@code DELETE /api/fta/marks/{id}/land-index/{skey}}), and resolving display names
  *       ({@code POST /api/fta/users/resolve}). Every other endpoint is 403. Mirrors the page
  *       allow-list in the frontend's {@code routes/access.ts}.</li>
- *   <li><strong>FTA_HARVEST_AUTH_DISTRICT_ADMIN</strong> — what FTA_VIEWER reads, plus adding and
+ *   <li><strong>FTA_HARVEST_AUTH_DISTRICT_ADMIN</strong> — what FTA_VIEWER reads (so not
+ *       apportionment), plus adding and
  *       editing cutting permits and cut blocks, assigning marks and retiring a permit, in any
  *       district</li>
  *   <li><strong>FTA_HARVEST_AUTH_SENIOR_ADMIN</strong> — all of that, plus suspensions, permit
@@ -249,15 +251,14 @@ public class ApiAuthorizationCustomizer implements
             RoleConstants.ADMIN_AUTHORITY, RoleConstants.HARVEST_AUTH_SENIOR_AUTHORITY,
             RoleConstants.HARVEST_AUTH_DISTRICT_AUTHORITY);
 
-    // Apportionment (APT) reads, reports included — every role that reads FTA, plus the two APT
-    // roles, which read nothing else (legacy APT2 was an application of its own, with APT_VIEWER
-    // and APT_EDITOR). Must appear BEFORE the generic GET /api/** rule, which excludes them.
+    // Apportionment (APT) reads, reports included — FTA_ADMIN and the two APT roles only. Legacy
+    // APT2 was an application of its own that only APT_VIEWER and APT_EDITOR could open; no FTA
+    // role reached it. Must appear BEFORE the generic GET /api/** rule, which would let FTA_VIEWER
+    // and the harvest roles in.
     authorize
         .requestMatchers(HttpMethod.GET, "/api/fta/apt/**")
         .hasAnyAuthority(
-            RoleConstants.ADMIN_AUTHORITY, RoleConstants.VIEWER_AUTHORITY,
-            RoleConstants.HARVEST_AUTH_SENIOR_AUTHORITY,
-            RoleConstants.HARVEST_AUTH_DISTRICT_AUTHORITY,
+            RoleConstants.ADMIN_AUTHORITY,
             RoleConstants.APT_AUTHORITY, RoleConstants.APT_VIEWER_AUTHORITY);
 
     // Apportionment (APT) — FTA_ADMIN or FTA_APT_ADMIN for every write, in any org unit. Legacy

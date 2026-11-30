@@ -44,6 +44,8 @@ const RANGE_ROLES = [RANGE_HEADQUARTERS, RANGE_DISTRICT];
 const WIDE_READ_ROLES = [HARVEST_SENIOR, HARVEST_DISTRICT, VIEWER];
 /** Everyone but FTA_ADMIN and FTA_HARVEST_AUTH_SENIOR_ADMIN (access.canManageHarvest). */
 const NOT_HARVEST_MANAGERS = [HARVEST_DISTRICT, ...MARK_ROLES, VIEWER];
+/** Apportionment is FTA_ADMIN's and the APT roles' only, as legacy APT2 let no FTA role in. */
+const NOT_APT_READERS = [HARVEST_SENIOR, HARVEST_DISTRICT, ...MARK_ROLES, VIEWER];
 
 const PERMIT_PATH = `/harvesting-authority/${PERMIT_ID}?forestFileId=${FILE_ID}`;
 const BLOCK_PATH = `/cut-block/${BLOCK_ID}?forestFileId=${FILE_ID}&cuttingPermitId=${PERMIT_ID}`;
@@ -81,11 +83,11 @@ test.describe('without a role', () => {
 test.describe('the menu', () => {
   const SECTIONS: Record<string, string[]> = {
     [ADMIN]: ['Search', 'Tenures', 'Private Marks', 'Apportionment', 'Administration'],
-    [HARVEST_SENIOR]: ['Search', 'Tenures', 'Private Marks', 'Apportionment'],
-    [HARVEST_DISTRICT]: ['Search', 'Tenures', 'Private Marks', 'Apportionment'],
+    [HARVEST_SENIOR]: ['Search', 'Tenures', 'Private Marks'],
+    [HARVEST_DISTRICT]: ['Search', 'Tenures', 'Private Marks'],
     [APT]: ['Apportionment'],
     [APT_VIEWER]: ['Apportionment'],
-    [VIEWER]: ['Search', 'Tenures', 'Private Marks', 'Apportionment'],
+    [VIEWER]: ['Search', 'Tenures', 'Private Marks'],
     [MARK_HQ]: ['Search', 'Private Marks'],
     [MARK_DISTRICT]: ['Search', 'Private Marks'],
     [RANGE_HEADQUARTERS]: ['Search', 'Administration'],
@@ -199,7 +201,6 @@ test.describe('the menu', () => {
       'Search',
       'Tenures',
       'Private Marks',
-      'Apportionment',
     ]);
   });
 
@@ -297,10 +298,10 @@ test.describe('the route guard', () => {
     { path: '/marks', deniedTo: [] },
     { path: `/tenures/${FILE_ID}`, deniedTo: [] },
     { path: PERMIT_PATH.split('?')[0], deniedTo: [] },
-    { path: '/apt/management-units', deniedTo: MARK_ROLES },
-    { path: '/apt/licences', deniedTo: MARK_ROLES },
-    { path: '/apt/linkages', deniedTo: MARK_ROLES },
-    { path: '/apt/reports', deniedTo: MARK_ROLES },
+    { path: '/apt/management-units', deniedTo: NOT_APT_READERS },
+    { path: '/apt/licences', deniedTo: NOT_APT_READERS },
+    { path: '/apt/linkages', deniedTo: NOT_APT_READERS },
+    { path: '/apt/reports', deniedTo: NOT_APT_READERS },
   ];
   // Outside /apt, the APT roles are refused everywhere; outside the range pages, the range roles.
   const GUARDED = PAGES.map((p) => ({

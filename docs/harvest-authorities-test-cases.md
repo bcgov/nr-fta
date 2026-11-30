@@ -25,7 +25,8 @@ when you run them.
 | Administrator (`FTA_ADMIN`) | Administrator |
 
 Senior Admins and Administrators can do everything a District Admin can, in
-any district. The role table in each workflow shows where they differ.
+any district. The role table in each workflow shows where they differ. The
+full list is in the [role matrix](harvest-authorities-role-matrix.md).
 
 ## How validation is applied
 
