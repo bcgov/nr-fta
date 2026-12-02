@@ -5,37 +5,35 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The legacy FTA970 (Forest Notes) rules, computed once and shared by the GET (to enable the
- * Add button and say why not) and the POST (to enforce them).
+ * The Forest Notes (legacy FTA970) rules for the tab's GET (which notes show Edit) and its
+ * writes (which enforce them).
  *
- * <p>Ported from {@code Fta970ForestNotesForm}'s "Save" validators:
  * <ul>
- *   <li>{@code noSaveWhenStatusPE} — "No updates can be performed on this file when the status
- *       is PE." (legacy checks the first two characters of the header's status);</li>
- *   <li>{@code noteRequired} (RequiredFieldValidator, "Note") and {@code note4000}
- *       (StringLengthValidator 4000, {@code fta.web.error.string.length}).</li>
+ *   <li>A note may be added at any file status. Legacy refused one while the file was PE
+ *       ({@code noSaveWhenStatusPE}); the client dropped that rule.</li>
+ *   <li>A note may be changed by its author or by an Administrator. Legacy notes were
+ *       append-only; editing is the client's addition.</li>
+ *   <li>The text: legacy's {@code noteRequired} (RequiredFieldValidator, "Note") and
+ *       {@code note4000} (StringLengthValidator 4000, {@code fta.web.error.string.length}).</li>
  * </ul>
- * Legacy also disables Save for a non-HQ user on a private-mark file; every FTA_ADMIN gets
- * HQ's rules here, so that never applies.
- *
- * @param canAdd         whether a note may be added to the file
- * @param blockedReason  why not, when {@code canAdd} is false
  */
-public record NotesRules(boolean canAdd, String blockedReason) {
+public final class NotesRules {
 
   /** {@code Fta970ForestNotesForm.note4000}. */
   public static final int MAX_NOTE_LENGTH = 4000;
 
-  /** {@code fta.web.error.user.noSaveWhenStatusPE}. */
-  static final String STATUS_PE =
-      "No updates can be performed on this file when the status is PE.";
+  private NotesRules() {}
 
-  /** The rules for a file with the given status code ({@code PROV_FOREST_USE.FILE_STATUS_ST}). */
-  public static NotesRules forStatus(String fileStatusCode) {
-    if (fileStatusCode != null && fileStatusCode.trim().toUpperCase().startsWith("PE")) {
-      return new NotesRules(false, STATUS_PE);
+  /**
+   * Whether {@code userId} may change a note {@code authorId} entered: its author (user ids
+   * compared ignoring case, as audit ids are upper-cased) or an Administrator.
+   */
+  public static boolean canEdit(String authorId, String userId, boolean administrator) {
+    if (administrator) {
+      return true;
     }
-    return new NotesRules(true, null);
+    return authorId != null && userId != null && !userId.isBlank()
+        && authorId.trim().equalsIgnoreCase(userId.trim());
   }
 
   /**

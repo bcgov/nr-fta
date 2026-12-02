@@ -297,4 +297,5 @@ jobs:
             -p VITE_KEYCLOAK_CLIENT_ID="${{ vars.KEYCLOAK_CLIENT_ID }}"
             -p VITE_GBS_URL="${{ vars.VITE_GBS_URL }}"
             -p VITE_SNC_URL="${{ vars.VITE_SNC_URL }}"
+            -p VITE_CLIENT_URL="${{ vars.VITE_CLIENT_URL }}"
           triggers: ${{ inputs.triggers }}

@@ -5,6 +5,7 @@ import DateField from '@/components/DateField';
 import { Modal } from '@/components/Modal';
 import { useNotification } from '@/context/notification/useNotification';
 import {
+  getDistrictOrgUnits,
   getHarvestAuthStatuses,
   getLicenceToCutCodes,
   getMarkingInstruments,
@@ -58,6 +59,7 @@ interface Form {
   catastrophic: string;
   cruiseBased: string;
   frz: string;
+  district: string;
 }
 
 type Errors = Partial<Record<keyof Form, string>>;
@@ -95,6 +97,7 @@ const formOf = (cp: CuttingPermitDetail): Form => ({
   catastrophic: str(cp.catastrophicInd),
   cruiseBased: cp.cruiseBasedInd === 'Y' ? 'Y' : 'N',
   frz: str(cp.withinFibreRecoveryZone) || 'U',
+  district: str(cp.forestDistrict),
 });
 
 const validate = (f: Form): Errors => {
@@ -138,6 +141,7 @@ interface Lists {
   methods: CodeOption[];
   instruments: CodeOption[];
   purposes: CodeOption[];
+  districts: CodeOption[];
   lookups: PermitLookups;
 }
 
@@ -154,7 +158,8 @@ interface Props {
  * refuses a change to one they lock. Legacy's PL/SQL decides the rest on save (status
  * transitions, term limits, expiry against the tenure), so its message is what comes back.
  *
- * District is not here: legacy's District field never reached FTA_902_CP_DETAIL.SAVE's UPDATE.
+ * District is offered to administrators only (client change #35); legacy's District field
+ * reached the UPDATE only in the unreleased 5.10.01 package, so the backend writes it itself.
  */
 const PermitEditModal: FC<Props> = ({ cp, open, onClose, onSaved }) => {
   const { display } = useNotification();
@@ -181,9 +186,11 @@ const PermitEditModal: FC<Props> = ({ cp, open, onClose, onSaved }) => {
       getMarkingInstruments(),
       getLicenceToCutCodes(),
       getPermitLookups(),
+      rules.canChangeDistrict ? getDistrictOrgUnits() : Promise.resolve([]),
     ])
-      .then(([statuses, salvage, methods, instruments, purposes, lookups]) => {
-        if (!cancelled) setLists({ statuses, salvage, methods, instruments, purposes, lookups });
+      .then(([statuses, salvage, methods, instruments, purposes, lookups, districts]) => {
+        if (!cancelled)
+          setLists({ statuses, salvage, methods, instruments, purposes, districts, lookups });
       })
       .catch((err) => {
         if (cancelled) return;
@@ -197,7 +204,7 @@ const PermitEditModal: FC<Props> = ({ cp, open, onClose, onSaved }) => {
     return () => {
       cancelled = true;
     };
-  }, [open, lists, display]);
+  }, [open, lists, display, rules.canChangeDistrict]);
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) => {
     setForm((f) => ({ ...f, [key]: value }));
@@ -261,6 +268,7 @@ const PermitEditModal: FC<Props> = ({ cp, open, onClose, onSaved }) => {
         extAppFeeWaived: orNull(form.feeWaived),
         extAppFeePaid: orNull(form.feePaid),
         withinFibreRecoveryZone: form.frz,
+        forestDistrict: rules.canChangeDistrict ? orNull(form.district) : null,
       });
       display({
         kind: warnings.length > 0 ? 'warning' : 'success',
@@ -347,6 +355,18 @@ const PermitEditModal: FC<Props> = ({ cp, open, onClose, onSaved }) => {
           </Select>
           {dateInput('statusDate', 'As of', false)}
         </div>
+        {rules.canChangeDistrict && (
+          <Select
+            id="cp-edit-district"
+            labelText="District"
+            value={form.district}
+            disabled={saving || loading}
+            onChange={(e) => set('district', e.target.value)}
+          >
+            {!form.district && choose('— Select district —')}
+            {options(lists?.districts)}
+          </Select>
+        )}
         <div className="detail-dialog__pair">
           {dateInput('issueDate', 'Issue Date', termsOff)}
           {dateInput('expiryDate', 'Expires', termsOff)}

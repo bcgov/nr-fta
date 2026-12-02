@@ -43,7 +43,7 @@ public record AssocFilesRules(boolean canAdd, String addReason) {
 
   /** {@code fta.web.error.usr.fta910.sourceAssociation}. */
   static final String SOURCE_ASSOCIATION =
-      "Source must be Forest Tenure System for an Association Type to be present.";
+      "Source must be Forest Tenure Administration for an Association Type to be present.";
 
   /** {@code fta.web.error.usr.fta910.associationTypeEndDate}. */
   static final String TYPE_END_DATE =

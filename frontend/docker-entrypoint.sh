@@ -41,7 +41,10 @@ window.config = {
   VITE_GBS_URL: "$(escape "${VITE_GBS_URL:-}")",
   // SNC, opened by the Tenure Application tab's SNC link — read by src/lib/externalUrls.ts.
   // Set per environment; blank shows SNC unlinked.
-  VITE_SNC_URL: "$(escape "${VITE_SNC_URL:-}")"
+  VITE_SNC_URL: "$(escape "${VITE_SNC_URL:-}")",
+  // The Client system's page for one client ({clientNumber} is replaced) — read by
+  // src/lib/externalUrls.ts. Set per environment; blank hides the link.
+  VITE_CLIENT_URL: "$(escape "${VITE_CLIENT_URL:-}")"
 };
 EOF
 

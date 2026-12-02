@@ -34,6 +34,8 @@ import org.springframework.web.server.ResponseStatusException;
  *       {@code (+)} joins as ANSI joins. Legacy's join to {@code PRFSNL_PARTY_DCLRTN} for the
  *       Prof Dec flag is an EXISTS here (a second declaration no longer doubles the row), and
  *       the image / regeneration columns needed only by the Exhibit A actions are left out.
+ *       Not in legacy: who submitted the application, and who rejected or issued it (see
+ *       {@link TenureAppRules#decidedBy}).
  *   <li>{@code FTA_950X_TEN_APP_CUT_PERM_REQ.GET} — the "Smart Form Application List".
  *   <li>{@code FTA_950X_TEN_APP_CP_REJ.GET_REJECTS} — the "CP Submission Rejection List".
  * </ul>
@@ -99,6 +101,9 @@ public class TenureAppService {
              ta.clearance_status_request_uri   AS clearance_uri,
              ta.decision_date                  AS decision_date,
              ta.issuance_date                  AS issuance_date,
+             ta.entry_userid                   AS submitted_by,
+             ta.update_userid                  AS update_userid,
+             ta.update_timestamp               AS update_timestamp,
       """.formatted(PROF_DEC, SNC);
 
   /** The map feature's columns. */
@@ -264,6 +269,9 @@ public class TenureAppService {
              MAX(ta.clearance_status_request_uri)  AS clearance_uri,
              MAX(ta.decision_date)                 AS decision_date,
              MAX(ta.issuance_date)                 AS issuance_date,
+             MAX(ta.entry_userid)                  AS submitted_by,
+             MAX(ta.update_userid)                 AS update_userid,
+             MAX(ta.update_timestamp)              AS update_timestamp,
              NULL AS feature_type_desc, NULL AS cutting_permit_id, NULL AS hva_skey,
              NULL AS timber_mark,
              MAX(tamf.reference_name)              AS location,
@@ -491,6 +499,13 @@ public class TenureAppService {
         rs.getString("clearance_uri"),
         date(rs, "decision_date"),
         date(rs, "issuance_date"),
+        rs.getString("submitted_by"),
+        TenureAppRules.decidedBy(
+            state,
+            rs.getString("update_userid"),
+            date(rs, "update_timestamp"),
+            date(rs, "decision_date"),
+            date(rs, "issuance_date")),
         TenureAppRules.canIssue(state),
         TenureAppRules.issueBlockedReason(state));
   }

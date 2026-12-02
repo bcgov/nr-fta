@@ -377,7 +377,7 @@ public class CuttingPermitDetailService {
         "Y".equals(rs.getString("block_suspensions_exist")),
         "Y".equals(rs.getString("postponement_expired")),
         new CuttingPermitRules(false, false, false, false, false, false, false, false, false,
-            false, false, false, fsj, false));
+            false, false, false, fsj, false, false));
   }
 
   private static boolean positive(Long n) {

@@ -161,12 +161,12 @@ public class MarkUpdateService {
    * change touches it — HX to HI included.
    *
    * <p>Legacy chose UPDATE_REC when neither the status nor the amendment status changed. Unlike
-   * legacy, a save of a cancelled (HX) mark never signs: a cancelled mark isn't re-certified, so
+   * legacy, a save of a cancelled (HX) or expired (EX) mark never signs: a cancelled mark isn't re-certified, so
    * filling in its Cancelled date after cancelling (or any later edit) keeps the signer who
    * issued it.
    */
   static boolean signsCertificate(String prevStatus, String status, boolean amendChanged) {
-    if ("HX".equals(status)) {
+    if (MarkEditRules.cancelled(status)) {
       return false;
     }
     boolean dataOnly = Objects.equals(prevStatus, status) && !amendChanged;
@@ -285,7 +285,7 @@ public class MarkUpdateService {
 
     if (r.branch()) {
       String prev = c.markStatusCode();
-      if (prev != null && prev.startsWith("H") && v.issueDate() == null) {
+      if (MarkEditRules.issuedFamily(prev) && v.issueDate() == null) {
         e.add("Issued date is required when the status is " + prev + ".");
       }
       if (v.issueDate() != null && v.expiryDate() != null
@@ -463,9 +463,10 @@ public class MarkUpdateService {
     boolean amendChanged = r.amendmentStatus()
         && !Objects.equals(v.amendStatus(), c.outstandingAmendStatus());
     // SAVE: issuing makes the mark HN; approving the outstanding amendment (HN) re-issues it —
-    // unless the same save cancels the mark, which then stays HX.
+    // unless the same save cancels the mark, which then stays HX (or an expired one EX).
     String status = issuing ? "HN"
-        : amendChanged && "HN".equals(v.amendStatus()) && !"HX".equals(v.status()) ? "HI"
+        : amendChanged && "HN".equals(v.amendStatus()) && !MarkEditRules.cancelled(v.status())
+            ? "HI"
         : v.status();
     // SAVE, PI to HN: an issue date defaults to today.
     LocalDate issueDate = issuing && v.issueDate() == null ? LocalDate.now() : v.issueDate();
@@ -546,12 +547,13 @@ public class MarkUpdateService {
               .addValue("timberMark", timberMark));
     }
 
-    // SAVE: cancelling an issued mark, or acting on a cancelled one, moves the forest
-    // file's status with it — the status only, not FILE_STATUS_DATE, as legacy. Legacy's
+    // SAVE: cancelling an issued mark, or acting on a cancelled (or expired, EX) one, moves
+    // the forest file's status with it — the status only, not FILE_STATUS_DATE, as legacy. Legacy's
     // cancel also dropped the pending (PI) amendment; here it is approved instead (see
     // autoApprovesAmendment).
     if (statusChanged && timberMark != null
-        && (("HI".equals(prevStatus) && "HX".equals(status)) || "HX".equals(prevStatus))) {
+        && (("HI".equals(prevStatus) && "HX".equals(status))
+            || MarkEditRules.cancelled(prevStatus))) {
       jdbc.update(
           """
           UPDATE the.prov_forest_use

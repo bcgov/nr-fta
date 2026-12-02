@@ -13,7 +13,7 @@ public final class AssocFilesDtos {
    * plus the FTAS (source F) associations other files made to it, seen from this side.
    *
    * @param associatedFileId        the other file (or another system's id, for a non-F source)
-   * @param fileSourceCode          FILE_SOURCE_CODE; F (Forest Tenure System) is an FTA file
+   * @param fileSourceCode          FILE_SOURCE_CODE; F (Forest Tenure Administration) is an FTA file
    * @param fileSourceDesc          "CODE - Description"
    * @param fileAssociationTypeCode FILE_ASSOCIATION_TYPE_CODE, or null
    * @param fileAssociationTypeDesc "CODE - Description", or null

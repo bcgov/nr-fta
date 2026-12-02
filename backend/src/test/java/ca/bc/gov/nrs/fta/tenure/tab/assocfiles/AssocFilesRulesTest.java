@@ -38,7 +38,7 @@ class AssocFilesRulesTest {
   void allowsATypeOnlyWithTheFtasSource() {
     assertThat(AssocFilesRules.validate("A1", "X9", "R", "AAC", null, AWARD, EXPIRY))
         .containsExactly(
-            "Source must be Forest Tenure System for an Association Type to be present.");
+            "Source must be Forest Tenure Administration for an Association Type to be present.");
     assertThat(AssocFilesRules.validate("A1", "A2", "F", "AAC", null, AWARD, EXPIRY)).isEmpty();
   }
 

@@ -34,6 +34,10 @@ public final class TenureAppDtos {
    * One spatial-submission row: a tenure application, or one of its map features for the file
    * types legacy lists per feature.
    *
+   * @param submittedBy        who submitted the application (TENURE_APPLICATION.ENTRY_USERID,
+   *     written once at submission); null for old submissions that did not record it
+   * @param decidedBy          who rejected (REJ) or issued (ISS) it, when that can be told
+   *     (see {@link TenureAppRules#decidedBy}); else null
    * @param issuePermitAllowed whether legacy enables Issue Permit (application APP or ISS)
    * @param issuePermitReason  why not, when not
    */
@@ -70,6 +74,8 @@ public final class TenureAppDtos {
       String clearanceStatusRequestUri,
       LocalDate decisionDate,
       LocalDate issuanceDate,
+      String submittedBy,
+      String decidedBy,
       boolean issuePermitAllowed,
       String issuePermitReason) {}
 

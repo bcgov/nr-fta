@@ -140,6 +140,54 @@ class CuttingPermitRulesTest {
         .isNull();
   }
 
+  private static CuttingPermitRules admin(String status, boolean rescinded) {
+    return CuttingPermitRules.of(new Facts(
+        "A01", status, false, ISSUED, null, false, false, rescinded, true, true, true));
+  }
+
+  @Test
+  void onlyAnAdministratorChangesTheDistrictAndOnlyWhereSaveIsOffered() {
+    assertThat(admin("HI", false).canChangeDistrict()).isTrue();
+    assertThat(admin("EE", false).canChangeDistrict()).isFalse();
+    assertThat(senior("HI").canChangeDistrict()).isFalse();
+    assertThat(district("HI").canChangeDistrict()).isFalse();
+    assertThat(CuttingPermitRules.of(new Facts("A11", "HI", false, ISSUED, null, false, false,
+        false, true, true, true)).canChangeDistrict()).isFalse();
+  }
+
+  @Test
+  void anAdministratorPostponesAgainAfterARescind() {
+    assertThat(admin("HI", true).canPostpone()).isTrue();
+    assertThat(CuttingPermitRules.of(new Facts("A01", "HI", false, ISSUED, null, false, false,
+        true, true, true, false)).canPostpone()).isFalse();
+    assertThat(CuttingPermitRules.postponeProblem("HI", ISSUED, true, true)).isNull();
+    assertThat(CuttingPermitRules.postponeProblem("HI", ISSUED, true, false))
+        .isEqualTo(CuttingPermitRules.MSG_HP_RESCINDED);
+    // The status and November 2003 rules still hold for an administrator.
+    assertThat(CuttingPermitRules.postponeProblem("HC", ISSUED, true, true))
+        .isEqualTo(CuttingPermitRules.MSG_HP_FROM);
+    assertThat(CuttingPermitRules.postponeProblem("HI", LocalDate.of(2003, 11, 3), true, true))
+        .isEqualTo(CuttingPermitRules.MSG_HP_ISSUE);
+  }
+
+  @Test
+  void anAdministratorMayChangeHiToHpOnSave() {
+    assertThat(CuttingPermitRules.statusChangeProblem(
+        "HI", "HP", true, true, ISSUED, null, TODAY)).isNull();
+    assertThat(CuttingPermitRules.statusChangeProblem(
+        "HI", "HP", true, false, ISSUED, null, TODAY))
+        .isEqualTo(CuttingPermitRules.MSG_HP_NOT_CREATED);
+    assertThat(CuttingPermitRules.statusChangeProblem(
+        "HC", "HP", true, true, ISSUED, null, TODAY)).isEqualTo(CuttingPermitRules.MSG_HP_FROM);
+    assertThat(CuttingPermitRules.statusChangeProblem(
+        "HI", "HP", true, true, LocalDate.of(2003, 11, 3), null, TODAY))
+        .isEqualTo(CuttingPermitRules.MSG_HP_ISSUE);
+    // Leaving HP is unchanged for an administrator.
+    assertThat(CuttingPermitRules.statusChangeProblem(
+        "HP", "HI", true, true, ISSUED, TODAY, TODAY))
+        .isEqualTo(CuttingPermitRules.MSG_HP_NOT_EXPIRED);
+  }
+
   @Test
   void rescindingIsWithinTheTermUnlessAlwaysAllowed() {
     LocalDate start = TODAY.minusDays(1);

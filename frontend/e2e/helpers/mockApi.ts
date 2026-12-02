@@ -40,6 +40,7 @@ const permit = {
     canRescindAnytime: true,
     canAssignMarks: true,
     canSuspendBlocks: true,
+    canChangeDistrict: false,
   },
 };
 

@@ -12,9 +12,10 @@ import java.util.Set;
  * <p>Legacy decides by organization level (Headquarters, District, Region). This app has
  * no organization levels, so {@code FTA_ADMIN} and the Headquarters timber mark role get
  * the Headquarters rules. The district role ({@code FTA_TIMBER_MARK_DISTRICT_ADMIN}) may
- * change only the marking codes, and the status of a cancelled (HX) mark back to issued
- * (HI) — nothing else on the page, by the business's rule rather than legacy's — except on
- * its own pending application (PA), which it completes and submits as legacy's district did.
+ * change only the marking codes, and the status of a cancelled (HX) or expired (EX) mark
+ * back to issued (HI) — nothing else on the page, by the business's rule rather than
+ * legacy's — except on its own pending application (PA), which it completes and submits as
+ * legacy's district did.
  * The record is
  * computed once, here, and serves both the detail page (which fields open for editing) and the update
  * endpoint (which fields it accepts), so the two cannot disagree.
@@ -85,8 +86,29 @@ public record MarkEditRules(
     boolean clientsUpdate,
     boolean notes) {
 
-  /** Legacy Headquarters may save a mark in these statuses ({@code FTA_510.GET}). */
-  private static final Set<String> SAVEABLE_STATUSES = Set.of("HI", "HX", "PI", "PA", "HN");
+  /**
+   * The statuses of a mark that is no longer live: HX (cancelled) and EX (expired — the one
+   * the nightly FTA_520_CANCEL_MARK gives a mark that ran out, where it used to give HX).
+   * Everything legacy did for HX, this app does for both.
+   */
+  public static final Set<String> CANCELLED_STATUSES = Set.of("HX", "EX");
+
+  /** Whether {@code status} is HX (cancelled) or EX (expired); see {@link #CANCELLED_STATUSES}. */
+  public static boolean cancelled(String status) {
+    return status != null && CANCELLED_STATUSES.contains(status);
+  }
+
+  /**
+   * Legacy's "issued family" test — the status begins with H (HN, HI, HX…) — with EX, which
+   * stands in for an HX the batch used to write.
+   */
+  public static boolean issuedFamily(String status) {
+    return status != null && (status.startsWith("H") || "EX".equals(status));
+  }
+
+  /** Legacy Headquarters may save a mark in these statuses ({@code FTA_510.GET}); EX as HX. */
+  private static final Set<String> SAVEABLE_STATUSES =
+      Set.of("HI", "HX", "EX", "PI", "PA", "HN");
 
   /** Mark types legacy only ever shows ({@code FTA_510.GET}: "B15,B16 may only be viewed"). */
   private static final Set<String> VIEW_ONLY_TYPES = Set.of("B15", "B16");
@@ -100,20 +122,24 @@ public record MarkEditRules(
   private static final Map<String, List<String>> STATUS_TRANSITIONS = Map.of(
       "PI", List.of("PI", "DV", "EE"),
       "HI", List.of("HI", "HX"),
-      "HX", List.of("HX", "HI", "PI", "DD", "DV"));
+      "HX", List.of("HX", "HI", "PI", "DD", "DV"),
+      "EX", List.of("EX", "HI", "PI", "DD", "DV"));
 
-  /** A district's only status change: a cancelled mark back to issued. */
-  private static final List<String> DISTRICT_HX_OPTIONS = List.of("HX", "HI");
+  /** A district's only status change: a cancelled or expired mark back to issued. */
+  private static List<String> districtReinstateOptions(String status) {
+    return List.of(status, "HI");
+  }
 
   /** Why a district can't make a change other than its own; for the API's refusals. */
   static final String DISTRICT_REASON = "A district can change only a PA application, the"
-      + " marking requirements and instrument, and a cancelled (HX) mark's status to HI.";
+      + " marking requirements and instrument, and a cancelled (HX) or expired (EX) mark's"
+      + " status to HI.";
 
   /** The values an outstanding amendment may take ({@code amendStatusCertainValues}). */
   private static final List<String> AMENDMENT_STATUSES = List.of("PI", "HN", "DV");
 
   /** Statuses at which FTA_511 refuses land index changes ("…due to status of mark"). */
-  private static final Set<String> LAND_INDEX_LOCKED = Set.of("HX", "DV", "DD");
+  private static final Set<String> LAND_INDEX_LOCKED = Set.of("HX", "EX", "DV", "DD");
 
   /** Statuses at which FTA_513 lets Headquarters change a mark's clients. */
   private static final Set<String> CLIENTS_OPEN = Set.of("HI", "PI", "PA");
@@ -140,8 +166,8 @@ public record MarkEditRules(
   /**
    * A district's rules: its PA application (see {@link #pendingApplication}); otherwise the
    * marking codes once the mark has them (they live on HAULING_AUTHORITY, which exists from
-   * HN on), and HX back to HI — neither for a view-only mark type — and, on the terms legacy
-   * gave them, requesting an amendment on an issued mark ({@code amendments}; FTA_512 let a
+   * HN on), and HX or EX back to HI — neither for a view-only mark type — and, on the terms
+   * legacy gave them, requesting an amendment on an issued mark ({@code amendments}; FTA_512 let a
    * district too). Nothing else: no land index, client or note.
    */
   private static MarkEditRules district(
@@ -152,10 +178,12 @@ public record MarkEditRules(
       return pendingApplication(submitReason);
     }
     boolean marking = !viewOnlyType && mark.timberMark() != null;
-    boolean reinstate = !viewOnlyType && "HX".equals(status);
+    boolean reinstate = !viewOnlyType && cancelled(status);
     return new MarkEditRules(
         marking || reinstate, null, false, false, false, marking, false, false, reinstate,
-        reinstate ? DISTRICT_HX_OPTIONS : status == null ? List.of() : List.of(status), false,
+        reinstate ? districtReinstateOptions(status)
+            : status == null ? List.of() : List.of(status),
+        false,
         List.of(), false, DISTRICT_REASON, false, DISTRICT_REASON, amendments, amendmentsReason,
         !viewOnlyType && submitReason == null, viewOnlyType ? null : submitReason, !viewOnlyType,
         false, false, false);
@@ -187,8 +215,8 @@ public record MarkEditRules(
   /**
    * The rules for {@code mark} and a user who may ({@code userCanEdit}) or may not edit
    * private marks; {@code districtUser} is the {@code FTA_TIMBER_MARK_DISTRICT_ADMIN} role,
-   * which may change only its PA application, the marking codes and an HX mark's status to
-   * HI (see {@link #district}). Every other editor is Headquarters, which may change the status
+   * which may change only its PA application, the marking codes and an HX or EX mark's status
+   * to HI (see {@link #district}). Every other editor is Headquarters, which may change the status
    * once the mark has a client, and the marking codes once the mark has them.
    */
   public static MarkEditRules of(MarkDetailDto mark, boolean userCanEdit, boolean districtUser) {
@@ -294,10 +322,10 @@ public record MarkEditRules(
     // client neither the branch nor the status can be worked (state1), and only then
     // are the application date and client open.
     boolean amendmentOutstanding = mark.outstandingAmendStatus() != null;
-    // A cancelled (HX) mark shows its amendment only once approved (HN), for the district's
-    // print to issue; any other is no longer worked.
+    // A cancelled (HX) or expired (EX) mark shows its amendment only once approved (HN), for
+    // the district's print to issue; any other is no longer worked.
     boolean amendmentWorked = amendmentOutstanding
-        && (!"HX".equals(status) || "HN".equals(mark.outstandingAmendStatus()));
+        && (!cancelled(status) || "HN".equals(mark.outstandingAmendStatus()));
     boolean hasClient = mark.clientNumber() != null;
 
     // Legacy leaves Status open beside an outstanding amendment, but its save only acts on
@@ -312,7 +340,7 @@ public record MarkEditRules(
         && mark.timberMark() == null
         && ("PI".equals(status) || "PA".equals(status));
     // Status opens with a client (setProtectionStates: no client is state1, which protects
-    // Status as well as the branch) — cancelled (HX) included.
+    // Status as well as the branch) — cancelled (HX) and expired (EX) included.
     boolean statusOpen = hasClient && statusOptions.size() > 1;
 
     return new MarkEditRules(

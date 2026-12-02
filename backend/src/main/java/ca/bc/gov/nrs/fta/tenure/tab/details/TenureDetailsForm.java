@@ -230,6 +230,11 @@ final class TenureDetailsForm {
     return typeIn("B05", "B06", "B07") && status().startsWith("P");
   }
 
+  /** S01/S02: Location is the approved spatial's reference name, not an entered value. */
+  boolean locationFromSpatial() {
+    return typeIn("S01", "S02");
+  }
+
   boolean showMarkAdditional() {
     return "B01".equals(type()) && is("p_mark_issued_ind", "Y");
   }
@@ -352,7 +357,11 @@ final class TenureDetailsForm {
       f.add("p_deciduous_aac");
     }
     if (yes("p_show_location_and_area_ind")) {
-      f.add("p_permit_block_location");
+      // S01/S02: GET reads Location from the spatial reference name (GET_LOCATION_AND_AREA),
+      // so an edit would be saved and then overwritten on the next read — shown, not opened.
+      if (!locationFromSpatial()) {
+        f.add("p_permit_block_location");
+      }
       if (!yes("p_disable_area_ind")) {
         f.add("p_permit_block_area");
       }

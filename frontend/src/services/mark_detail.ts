@@ -158,7 +158,7 @@ export interface MarkEditRules {
   statusOptions: string[];
   amendmentStatus: boolean;
   amendmentStatusOptions: string[];
-  /** Adding a land index (FTA511) — open at any status but HX, DV and DD, and not for B15/B16. */
+  /** Adding a land index (FTA511): open at any status but HX, EX, DV and DD; not B15/B16. */
   landIndex: boolean;
   /** Why not, when `landIndex` is false — shown beside the disabled Add button. */
   landIndexReason: string | null;

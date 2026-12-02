@@ -19,6 +19,7 @@ import {
 import { useEffect, useState, type FC } from 'react';
 
 import ClientComboBox from '@/components/ClientComboBox';
+import ClientNumber from '@/components/ClientNumber';
 import { EmptyState } from '@/components/EmptyState/EmptyState';
 import { Modal } from '@/components/Modal';
 import { useNotification } from '@/context/notification/useNotification';
@@ -356,7 +357,9 @@ const ClientsPanel: FC<Props> = ({ id, byCertificate, rows, canAdd, canUpdate, o
                         `${c.clientNumber}-${c.clientLocnCode}-${c.fileClientType}`
                       }
                     >
-                      <TableCell>{dash(c.clientNumber)}</TableCell>
+                      <TableCell>
+                        <ClientNumber clientNumber={c.clientNumber} />
+                      </TableCell>
                       <TableCell>{dash(c.clientLocnCode)}</TableCell>
                       <TableCell>{dash(c.clientName)}</TableCell>
                       <TableCell>{dash(typeLabel(c))}</TableCell>

@@ -19,10 +19,6 @@ class TenureDetailsLogicTest {
         return true;
       }
 
-      public boolean expiryMatchesTerm(String a, String y, String m, String e) {
-        return true;
-      }
-
       public boolean quotaTypeValid(String fileType, String quotaType) {
         return true;
       }
@@ -222,5 +218,95 @@ class TenureDetailsLogicTest {
     after.put("p_file_status_st", "HX");
     assertThat(TenureDetailsValidator.overrideNeeded(form, after, checks(true))).isTrue();
     assertThat(TenureDetailsValidator.overrideNeeded(form, after, checks(false))).isFalse();
+  }
+
+  /** #6: a blank Zone, Compliance Method or Instrument is required only while it is open. */
+  @Test
+  void requiresTheMarkFieldsOnlyWhileTheyAreOpen() {
+    Map<String, String> v = a01();
+    v.put("p_marking_method_cd", "");
+    v.put("p_markng_instrmnt_cd", "");
+    v.put("p_show_zone_ind", "Y");
+    v.put("p_district_admin_zone", "");
+
+    // Compliance and Instrument greyed out (no p_compli_instru_enable_ind): not required.
+    TenureDetailsForm locked = new TenureDetailsForm(v, false);
+    assertThat(TenureDetailsValidator.validate(locked, new HashMap<>(locked.values()),
+        checks(false)))
+        .doesNotContain("Compliance Method is mandatory.", "Instrument is mandatory.")
+        .contains("Zone is mandatory.");
+
+    // Open: required, as legacy.
+    v.put("p_compli_instru_enable_ind", "Y");
+    TenureDetailsForm open = new TenureDetailsForm(v, false);
+    assertThat(TenureDetailsValidator.validate(open, new HashMap<>(open.values()), checks(false)))
+        .contains("Compliance Method is mandatory.", "Instrument is mandatory.",
+            "Zone is mandatory.");
+
+    // A private mark file opens only Zone and quota type: Compliance and Instrument are
+    // locked whatever the indicator says, Zone stays required.
+    v.put("p_file_type_code", "B08");
+    v.put("p_private_mark_ind", "Y");
+    TenureDetailsForm mark = new TenureDetailsForm(v, false);
+    assertThat(TenureDetailsValidator.validate(mark, new HashMap<>(mark.values()), checks(false)))
+        .doesNotContain("Compliance Method is mandatory.", "Instrument is mandatory.")
+        .contains("Zone is mandatory.");
+  }
+
+  /** #33: S01/S02 Location is the spatial's name, which GET re-reads: shown, not opened. */
+  @Test
+  void keepsTheSpatialLocationOfS01AndS02ReadOnly() {
+    for (String type : List.of("S01", "S02")) {
+      Map<String, String> v = a01();
+      v.put("p_file_type_code", type);
+      v.put("p_show_location_and_area_ind", "Y");
+      assertThat(new TenureDetailsForm(v, false).editableFields(null))
+          .doesNotContain("p_permit_block_location");
+    }
+    Map<String, String> v = a01();
+    v.put("p_file_type_code", "B05");
+    v.put("p_show_location_and_area_ind", "Y");
+    assertThat(new TenureDetailsForm(v, false).editableFields(null))
+        .contains("p_permit_block_location");
+  }
+
+  /** #38: a term that does not fit the dates is kept as entered, not refused. */
+  @Test
+  void keepsATermThatDoesNotFitTheDates() {
+    TenureDetailsForm form = new TenureDetailsForm(a01(), false);
+    Map<String, String> after = new HashMap<>(form.values());
+    after.put("p_tenure_term_years", "15");
+    after.put("p_tenure_term_months", "3");
+    after.put("p_district_override_reason", "Correction");
+    assertThat(TenureDetailsValidator.validate(form, after, checks(false))).isEmpty();
+  }
+
+  /** #24: HA (awarded) needs no Effective Date or term; HI (issued) still does. */
+  @Test
+  void requiresTheTermAtIssuanceNotAtAward() {
+    Map<String, String> v = a01();
+    v.put("p_file_status_st", "PI");
+    v.put("p_prev_file_status_st", "PI");
+    v.put("p_award_date", "");
+    v.put("p_prev_award_date", "");
+    v.put("p_expiry_date", "");
+    v.put("p_prev_expiry_date", "");
+    v.put("p_tenure_term_years", "");
+    v.put("p_tenure_term_months", "");
+    TenureDetailsForm form = new TenureDetailsForm(v, false);
+
+    Map<String, String> after = new HashMap<>(form.values());
+    after.put("p_file_status_st", "HA");
+    assertThat(TenureDetailsValidator.validate(form, after, checks(false))).doesNotContain(
+        "Effective Date is mandatory.", "Tenure term or Initial Expiry date is required.");
+
+    after.put("p_file_status_st", "HI");
+    assertThat(TenureDetailsValidator.validate(form, after, checks(false))).contains(
+        "Effective Date is mandatory.", "Tenure term or Initial Expiry date is required.");
+
+    assertThat(TenureDetailsValidator.termRequiredAt("HA")).isFalse();
+    assertThat(TenureDetailsValidator.termRequiredAt("HN")).isFalse();
+    assertThat(TenureDetailsValidator.termRequiredAt("HI")).isTrue();
+    assertThat(TenureDetailsValidator.termRequiredAt("HX")).isTrue();
   }
 }

@@ -20,6 +20,7 @@ import { useCallback, useEffect, useState, type FC } from 'react';
 
 import AsyncBoundary from '@/components/AsyncBoundary';
 import ClientComboBox from '@/components/ClientComboBox';
+import ClientNumber from '@/components/ClientNumber';
 import { EmptyState } from '@/components/EmptyState/EmptyState';
 import { Modal } from '@/components/Modal';
 import { useNotification } from '@/context/notification/useNotification';
@@ -357,7 +358,9 @@ const AssociatedClientsPanel: FC<TenurePanelProps> = ({ tenure, canEdit, onTenur
                     <TableBody>
                       {rows.map((c) => (
                         <TableRow key={c.forestFileClientSkey}>
-                          <TableCell>{dash(c.clientNumber)}</TableCell>
+                          <TableCell>
+                            <ClientNumber clientNumber={c.clientNumber} />
+                          </TableCell>
                           <TableCell>{dash(c.clientLocnCode)}</TableCell>
                           <TableCell>{dash(c.clientName)}</TableCell>
                           <TableCell>{dash(c.fileClientTypeDesc ?? c.fileClientType)}</TableCell>

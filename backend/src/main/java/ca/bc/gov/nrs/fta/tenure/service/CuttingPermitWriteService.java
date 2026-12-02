@@ -1,6 +1,8 @@
 package ca.bc.gov.nrs.fta.tenure.service;
 
 import ca.bc.gov.nrs.fta.security.HarvestAccess;
+import ca.bc.gov.nrs.fta.shared.dto.CodeOptionDto;
+import ca.bc.gov.nrs.fta.shared.service.CodeListService;
 import ca.bc.gov.nrs.fta.tenure.dto.CuttingPermitDetailDto;
 import ca.bc.gov.nrs.fta.tenure.dto.CuttingPermitRules;
 import ca.bc.gov.nrs.fta.tenure.dto.CuttingPermitWriteDtos.PermitConditionRequest;
@@ -16,8 +18,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.regex.Pattern;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +38,18 @@ import org.springframework.web.server.ResponseStatusException;
  *
  * <p>The package's org-unit parameter stays null: {@code SET_AUTHORITY_IND} is the only code that
  * reads it, and only for its {@code p_disable_*} indicators, which these writes do not use.
+ *
+ * <p>Two client changes write past the package, in the same transaction, after it succeeds:
+ *
+ * <ul>
+ *   <li>#35 — an administrator's District change. The deployed {@code FTA_902_CP_DETAIL.SAVE}
+ *       never writes {@code FOREST_DISTRICT} (only the unreleased 5.10.01 package does), so it is
+ *       updated here, stamping {@code UPDATE_USERID}/{@code UPDATE_TIMESTAMP} as the package's own
+ *       update does, which the {@code HARVESTING_AUTHORITY} audit trigger records.
+ *       {@code FDC_AUDIT_LOG} has no district columns, so no row is written there.
+ *   <li>#34 — Cruise Based set to Yes: the permit's blocks that are not closed and have no waste
+ *       assessment yet get Waste Assessment Required = No.
+ * </ul>
  */
 @Service
 public class CuttingPermitWriteService {
@@ -47,13 +64,59 @@ public class CuttingPermitWriteService {
   private static final int MAX_MGMT_UNIT_ID = 4;
   private static final int MAX_CONDITION = 3000;
 
+  /**
+   * Block statuses #34 leaves alone: logging complete, surrendered, cancelled, retired, entered in
+   * error, and the disallowed/cancelled application outcomes.
+   */
+  static final Set<String> CLOSED_BLOCK_STATUSES =
+      Set.of("LC", "S", "HX", "HRS", "EE", "DD", "ID");
+
+  /** #34: the permit's open, unassessed blocks no longer need a waste assessment. */
+  static final String WASTE_NOT_REQUIRED_SQL =
+      """
+      UPDATE the.cut_block cb
+         SET cb.is_waste_assessment_required = 'N',
+             cb.update_userid = :userId,
+             cb.update_timestamp = SYSDATE,
+             cb.revision_count = cb.revision_count + 1
+       WHERE cb.hva_skey = :hvaSkey
+         AND NVL(cb.is_waste_assessment_required, 'U') <> 'N'
+         AND cb.block_status_st NOT IN (:closed)
+         AND NOT EXISTS (
+               SELECT 1
+                 FROM the.waste_assessment_area waa
+                WHERE waa.forest_file_id = cb.forest_file_id
+                  AND waa.timber_mark = cb.timber_mark
+                  AND waa.cut_block_id = cb.cut_block_id)
+      """;
+
+  /** #35: as the 5.10.01 package's SAVE would ({@code FOREST_DISTRICT = p_forest_district_no}). */
+  static final String DISTRICT_SQL =
+      """
+      UPDATE the.harvesting_authority
+         SET forest_district = :district,
+             update_userid = :userId,
+             update_timestamp = SYSDATE,
+             revision_count = revision_count + 1
+       WHERE hva_skey = :hvaSkey
+      """;
+
+  static final String MSG_DISTRICT_INVALID = "District is not a current district.";
+
   private final CuttingPermitDetailService read;
   private final CuttingPermitDetailLegacy legacy;
+  private final NamedParameterJdbcTemplate jdbc;
+  private final CodeListService codeLists;
 
   public CuttingPermitWriteService(
-      CuttingPermitDetailService read, CuttingPermitDetailLegacy legacy) {
+      CuttingPermitDetailService read,
+      CuttingPermitDetailLegacy legacy,
+      NamedParameterJdbcTemplate jdbc,
+      CodeListService codeLists) {
     this.read = read;
     this.legacy = legacy;
+    this.jdbc = jdbc;
+    this.codeLists = codeLists;
   }
 
   /** FTA902's Save ({@code MAINLINE} action SAVE). */
@@ -85,6 +148,7 @@ public class CuttingPermitWriteService {
 
     String problem = CuttingPermitRules.statusChangeProblem(
         permit.statusCode(), status, HarvestAccess.isSenior(caller),
+        CuttingPermitDetailService.isAdmin(caller), permit.issueDate(),
         latestExpiry(hvaSkey), LocalDate.now());
     if (problem != null) {
       throw invalid(problem);
@@ -98,6 +162,7 @@ public class CuttingPermitWriteService {
     refuseChange(!rules.canEditExtend(), call, Map.of(
         "p_mark_extend_date", nullable(q.extendDate()),
         "p_mark_extend_rsn_cd", nullable(q.extendReasonCode())), "the extended date");
+    String district = districtChange(permit, q.forestDistrict());
 
     call.put("p_mark_status_st", status);
     call.put("p_mark_status_date", text(q.statusDate()));
@@ -132,16 +197,67 @@ public class CuttingPermitWriteService {
       call.put("p_marking_method_cd", text(q.markingMethodCode()));
       call.put("p_markng_instrmnt_cd", text(q.markingInstrumentCode()));
     }
+    if (district != null) {
+      call.put("p_forest_district_no", district);
+    }
     call.put("p_hva_revision_count", revision(q.revisionCount()));
     PermitWriteResult saved = outcome(legacy.mainline(call));
+    List<String> warnings = new ArrayList<>(saved.warnings());
+    if (district != null && jdbc.update(DISTRICT_SQL, new MapSqlParameterSource()
+        .addValue("district", Long.valueOf(district))
+        .addValue("userId", userId)
+        .addValue("hvaSkey", hvaSkey)) != 1) {
+      throw new ResponseStatusException(HttpStatus.CONFLICT,
+          "The permit was changed by someone else. Reload the page and try again.");
+    }
+    if (cruiseBasedTurnedOn(permit.cruiseBasedInd(), q.cruiseBasedInd())) {
+      int blocks = jdbc.update(WASTE_NOT_REQUIRED_SQL, new MapSqlParameterSource()
+          .addValue("userId", userId)
+          .addValue("hvaSkey", hvaSkey)
+          .addValue("closed", CLOSED_BLOCK_STATUSES));
+      if (blocks > 0) {
+        warnings.add(wasteNotRequiredMessage(blocks));
+      }
+    }
     String warning = issuePrecedesAward(
         date(text(q.issueDate())), date(call.get("p_hdr_award_date")));
-    if (warning == null) {
-      return saved;
+    if (warning != null) {
+      warnings.add(warning);
     }
-    List<String> warnings = new ArrayList<>(saved.warnings());
-    warnings.add(warning);
     return new PermitWriteResult(List.copyOf(warnings));
+  }
+
+  /** #34: only a change to Yes; leaving it on or turning it off touches no block. */
+  static boolean cruiseBasedTurnedOn(String before, String after) {
+    return "Y".equals(text(after)) && !"Y".equals(text(before));
+  }
+
+  static String wasteNotRequiredMessage(int blocks) {
+    return "Waste Assessment Required was set to No on " + blocks + " cut block"
+        + (blocks == 1 ? "" : "s") + " of this cruise-based permit.";
+  }
+
+  /**
+   * #35: the new District's ORG_UNIT_NO, or null when it is not being changed. Only an
+   * administrator may change it, and only to a district FTA902 lists.
+   */
+  private String districtChange(CuttingPermitDetailDto permit, String requested) {
+    String district = text(requested);
+    if (district == null || district.equals(text(permit.forestDistrict()))) {
+      return null;
+    }
+    if (!permit.rules().canChangeDistrict()) {
+      throw forbidden("You may not change the district on this permit.");
+    }
+    return checkDistrict(district, codeLists.districtOrgUnits());
+  }
+
+  /** The district when FTA902's list offers it; refused otherwise. */
+  static String checkDistrict(String district, List<CodeOptionDto> districts) {
+    if (districts.stream().noneMatch(d -> d.code().equals(district))) {
+      throw invalid(MSG_DISTRICT_INVALID);
+    }
+    return district;
   }
 
   /** Fta902CpDetailAction.addWarning, after a successful Save. */
@@ -219,7 +335,8 @@ public class CuttingPermitWriteService {
     CuttingPermitDetailDto permit = permit(hvaSkey, caller);
     if (!permit.rules().canPostpone()) {
       String why = CuttingPermitRules.postponeProblem(
-          permit.statusCode(), permit.issueDate(), latestRescinded(hvaSkey));
+          permit.statusCode(), permit.issueDate(), latestRescinded(hvaSkey),
+          CuttingPermitDetailService.isAdmin(caller));
       if (why != null && permit.rules().canSave() && HarvestAccess.isSenior(caller)) {
         throw invalid(why);
       }
@@ -255,9 +372,25 @@ public class CuttingPermitWriteService {
     }
     Map<String, String> call = current(permit, caller, userId, "POSTPONE_UPDATE");
     call.put("p_cpp_postponement_id", Long.toString(postponementId));
+    String status = postponeUpdateStatus(
+        permit.statusCode(), CuttingPermitDetailService.isAdmin(caller));
+    if (status != null) {
+      call.put("p_mark_status_st", status);
+    }
     putPostponement(call, q);
     call.put("p_hva_revision_count", revision(q.revisionCount()));
     return outcome(legacy.mainline(call));
+  }
+
+  /**
+   * The status a postponement update is sent with, or null to keep the permit's. The package
+   * applies POSTPONE_UPDATE only when the status sent is HP (or HP to HI), so on an HI permit —
+   * one whose latest postponement was rescinded or has expired — an administrator's update
+   * (client change #39) is sent as HP: the package then saves it, puts the permit back to HI
+   * itself when the postponement stays rescinded, and leaves it HP when it is reinstated.
+   */
+  static String postponeUpdateStatus(String status, boolean admin) {
+    return admin && "HI".equals(status) ? "HP" : null;
   }
 
   /** Deletes a postponement ({@code MAINLINE} action POSTPONE_DELETE). */

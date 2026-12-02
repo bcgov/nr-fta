@@ -2,6 +2,7 @@ package ca.bc.gov.nrs.fta.tenure.tab.tenureapp;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -18,6 +19,44 @@ class TenureAppRulesTest {
     assertThat(TenureAppRules.canIssue(null)).isFalse();
     assertThat(TenureAppRules.issueBlockedReason("INB"))
         .isEqualTo("A permit can be issued only for an application that is approved or issued.");
+  }
+
+  @Test
+  void decidedByIsTheLastUpdaterOnlyWhenThatUpdateWasTheDecision() {
+    LocalDate day = LocalDate.of(2026, 11, 10);
+    LocalDate later = day.plusDays(3);
+    // Issued: the issuing update is the last one.
+    assertThat(TenureAppRules.decidedBy("ISS", "IDIR\\JSMITH", day, null, day))
+        .isEqualTo("IDIR\\JSMITH");
+    // Issued, then edited later: the updater is not the issuer.
+    assertThat(TenureAppRules.decidedBy("ISS", "IDIR\\OTHER", later, null, day)).isNull();
+    // Issued before ISSUANCE_DATE existed.
+    assertThat(TenureAppRules.decidedBy("ISS", "IDIR\\JSMITH", day, null, null)).isNull();
+    // Rejected through SNC, decision dated that day / a later edit.
+    assertThat(TenureAppRules.decidedBy("REJ", "SCL\\SNCSC_WORKFLOW", day, day, null))
+        .isEqualTo("SCL\\SNCSC_WORKFLOW");
+    assertThat(TenureAppRules.decidedBy("REJ", "IDIR\\OTHER", later, day, null)).isNull();
+    // Rejected through the old inbox: no decision date, the last updater stands.
+    assertThat(TenureAppRules.decidedBy("REJ", "IDIR\\JSMITH", later, null, null))
+        .isEqualTo("IDIR\\JSMITH");
+    // A data fix's bare label is nobody.
+    assertThat(TenureAppRules.decidedBy("REJ", "DATAFIX_ABP_2014", day, null, null)).isNull();
+    // Not a decision.
+    assertThat(TenureAppRules.decidedBy("APP", "IDIR\\JSMITH", day, day, null)).isNull();
+    assertThat(TenureAppRules.decidedBy("INB", "IDIR\\JSMITH", day, null, null)).isNull();
+    assertThat(TenureAppRules.decidedBy(null, "IDIR\\JSMITH", day, null, day)).isNull();
+    assertThat(TenureAppRules.decidedBy("ISS", null, day, null, day)).isNull();
+  }
+
+  @Test
+  void everyApplicationsBranchSelectsTheSubmitterAndLastUpdate() {
+    for (String type : List.of("C01", "A01", "F05", "E01", "B07")) {
+      assertThat(TenureAppService.applicationsSql(type))
+          .as(type)
+          .contains("AS submitted_by")
+          .contains("AS update_userid")
+          .contains("AS update_timestamp");
+    }
   }
 
   @Test

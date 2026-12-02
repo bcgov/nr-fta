@@ -1,0 +1,22 @@
+-- =============================================================================
+-- #41  FTA_520_CANCEL_MARK: expired marks get mark status EX (Expired) instead
+-- of HX. The file status (PROV_FOREST_USE.FILE_STATUS_ST) stays HX.
+--
+-- Prerequisite: the EX code rows in 2026-12-future-fta-list.sql.
+-- This is a change to the package body owned by THE; apply it to the current
+-- source of THE.FTA_520_CANCEL_MARK (procedure process_marks), not a copy:
+--
+--   -      --SET mark status TO HX:
+--   +      --SET mark status TO EX (Expired); the file status above stays HX:
+--          UPDATE PRIVATE_MARK_CERTIFICATE
+--   -      SET PRIVATE_MARK_STATUS_CODE = 'HX'
+--   +      SET PRIVATE_MARK_STATUS_CODE = 'EX'
+--          , PRIVATE_MARK_STATUS_DATE = SYSDATE
+--          , PRIVATE_MARK_CANCEL_DATE = SYSDATE
+--
+-- TO CONFIRM with the client: whether an expired mark should still carry a
+-- cancel date (kept here, as for HX today).
+-- DBA check: legacy FTA_510_PRIVATE_MARK / FTA_500_MARK_LIST hard-code 'HX';
+-- the new app does not use their save/list paths.
+-- No backfill: marks already at HX stay HX.
+-- =============================================================================

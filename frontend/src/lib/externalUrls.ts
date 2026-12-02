@@ -22,3 +22,20 @@ export function sncUrl(clearanceStatusRequestUri: string): string | null {
   const base = configured(env.VITE_SNC_URL);
   return base ? base + clearanceStatusRequestUri : null;
 }
+
+/**
+ * The Client system's page for one client, so its details can be checked or corrected there:
+ * `VITE_CLIENT_URL`, set per environment, with `{clientNumber}` replaced by the client number
+ * (e.g. `<Client system base>/…/{clientNumber}`). A template without the placeholder
+ * gets the number appended. Null when the environment has no Client URL or there is no number;
+ * the link is then not shown.
+ */
+export function clientUrl(clientNumber: string | null | undefined): string | null {
+  const template = configured(env.VITE_CLIENT_URL);
+  const number = clientNumber?.trim();
+  if (!template || !number) return null;
+  const encoded = encodeURIComponent(number);
+  return template.includes('{clientNumber}')
+    ? template.replaceAll('{clientNumber}', encoded)
+    : template + encoded;
+}

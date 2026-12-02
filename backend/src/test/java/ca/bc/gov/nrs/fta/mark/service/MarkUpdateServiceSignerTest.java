@@ -46,4 +46,11 @@ class MarkUpdateServiceSignerTest {
     assertThat(MarkUpdateService.signsCertificate("HX", "HX", false)).isFalse();
     assertThat(MarkUpdateService.signsCertificate("HX", "HX", true)).isFalse();
   }
+
+  @Test
+  void aSaveOfAnExpiredMarkKeepsTheSignerToo() {
+    // EX (expired, from FTA_520) is HX's stand-in.
+    assertThat(MarkUpdateService.signsCertificate("EX", "EX", false)).isFalse();
+    assertThat(MarkUpdateService.signsCertificate("EX", "EX", true)).isFalse();
+  }
 }

@@ -23,13 +23,19 @@ import java.util.Set;
  */
 final class TenureDetailsValidator {
 
+  /**
+   * Whether a status needs the term (Effective Date, and a term or Initial Expiry Date): a held
+   * status other than HN, as legacy — except HA (awarded), whose Effective Date and term are
+   * entered at issuance (HI), at the client's request.
+   */
+  static boolean termRequiredAt(String status) {
+    return status.startsWith("H") && !"HN".equals(status) && !"HA".equals(status);
+  }
+
   /** The database lookups some checks need (the legacy validators' function beans). */
   interface Checks {
     /** FTA_EDIT_MGMT_UNIT. */
     boolean mgmtUnitExists(String type, String id);
-
-    /** FTA_EDIT_EXPIRY_TERM: Effective Date plus the term (less a day) is the expiry date. */
-    boolean expiryMatchesTerm(String award, String years, String months, String expiry);
 
     /** FTA_EDIT_QUOTA_TYPE. */
     boolean quotaTypeValid(String fileType, String quotaType);
@@ -129,6 +135,18 @@ final class TenureDetailsValidator {
     }
   }
 
+  /**
+   * {@link #required}, but only while the field is open to the user. Zone, Compliance Method
+   * and Instrument can be shown greyed out (a private mark file opens only Zone and quota type;
+   * Compliance and Instrument only with {@code p_compli_instru_enable_ind}): a blank there is
+   * left for a data fix rather than blocking every save (client request #6).
+   */
+  private void requiredIfOpen(String p, String label) {
+    if (before.editableFields(after).contains(p)) {
+      required(p, label);
+    }
+  }
+
   private LocalDate date(String p, String label) {
     String value = s(p);
     if (value.isEmpty()) {
@@ -223,7 +241,7 @@ final class TenureDetailsValidator {
       required("p_district_override_reason", "District Override Reason");
     }
 
-    LocalDate asOf = date("p_file_status_date", "As of Date");
+    date("p_file_status_date", "As of Date");
     required("p_file_status_date", "As of Date");
     required("p_file_type_code", "Type");
 
@@ -293,14 +311,8 @@ final class TenureDetailsValidator {
     }
     LocalDate extended = date("p_extended_date", "Current Expiry Date");
     LocalDate replaced = date("p_replaced_date", "Replaced Date");
-    if (showTerm && !before.protectTenureTerm() && !before.hideTenureTerm()
-        && expiry != null && award != null
-        && (s("p_file_status_date").isEmpty() || asOf != null)
-        && (!s("p_tenure_term_months").isEmpty() || !s("p_tenure_term_years").isEmpty())
-        && !checks.expiryMatchesTerm(s("p_award_date"), s("p_tenure_term_years"),
-            s("p_tenure_term_months"), s("p_expiry_date"))) {
-      errors.add("Tenure term and Initial Expiry date do not correspond.");
-    }
+    // Legacy's FTA_EDIT_EXPIRY_TERM check ("Tenure term and Initial Expiry date do not
+    // correspond") is dropped at the client's request: the entered term is kept as entered.
     if (!"A11".equals(type()) && !before.protectExtendedDate()
         && extended != null && expiry != null && !extended.isAfter(expiry)) {
       errors.add("Current Expiry Date must be after Initial Expiry Date.");
@@ -351,9 +363,9 @@ final class TenureDetailsValidator {
             || typeIn("B05", "B06"));
     boolean wasDecked = before.is("p_prev_b05_purpose", "DT");
     if (!"PA".equals(prev) && showMark && !deckedTimber && !wasDecked) {
-      required("p_marking_method_cd", "Compliance Method");
+      requiredIfOpen("p_marking_method_cd", "Compliance Method");
       if (!"E".equals(s("p_marking_method_cd"))) {
-        required("p_markng_instrmnt_cd", "Instrument");
+        requiredIfOpen("p_markng_instrmnt_cd", "Instrument");
       }
     }
     if (duplicate) {
@@ -396,7 +408,7 @@ final class TenureDetailsValidator {
 
     // Zone, location, mark issued, quota
     if (before.yes("p_show_zone_ind") && !"EE".equals(status)) {
-      required("p_district_admin_zone", "Zone");
+      requiredIfOpen("p_district_admin_zone", "Zone");
     }
     if ("B05".equals(type()) && !"EE".equals(status)) {
       required("p_permit_block_location", "Geographic Location");
@@ -422,7 +434,7 @@ final class TenureDetailsValidator {
 
     // Admin Org; Effective Date once held
     required("p_admin_org_unit_no", "Admin Organization");
-    if (showTerm && termsOpen && status.startsWith("H") && !"HN".equals(status)) {
+    if (showTerm && termsOpen && termRequiredAt(status)) {
       required("p_award_date", "Effective Date");
     }
     date("p_mark_award_date", "Mark Issue Date");
@@ -433,7 +445,7 @@ final class TenureDetailsValidator {
       required("p_tenure_term_years", "Tenure Term (years)");
     }
     if (!before.protectExpiryDate() && showTerm
-        && status.startsWith("H") && !"HN".equals(status) && s("p_expiry_date").isEmpty()
+        && termRequiredAt(status) && s("p_expiry_date").isEmpty()
         && isZeroOrBlank(s("p_tenure_term_years")) && isZeroOrBlank(s("p_tenure_term_months"))) {
       errors.add(typeIn("B04", "B05", "B06")
           ? "Initial Expiry Date is mandatory."

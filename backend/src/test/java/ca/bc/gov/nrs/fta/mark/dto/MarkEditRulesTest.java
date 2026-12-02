@@ -550,4 +550,80 @@ class MarkEditRulesTest {
       assertThat(pa.statusOptions()).containsExactly("PA");
     }
   }
+
+  /**
+   * #41: EX (Expired) is what FTA_520_CANCEL_MARK writes for a mark that ran out, where it
+   * used to write HX. Every rule that reads HX reads EX the same way.
+   */
+  @Nested
+  @DisplayName("expired (EX) as cancelled (HX)")
+  class Expired {
+
+    @Test
+    void exCountsAsCancelledAndIssued() {
+      assertThat(MarkEditRules.cancelled("EX")).isTrue();
+      assertThat(MarkEditRules.cancelled("HX")).isTrue();
+      assertThat(MarkEditRules.cancelled("HI")).isFalse();
+      assertThat(MarkEditRules.cancelled("EE")).isFalse();
+      assertThat(MarkEditRules.cancelled(null)).isFalse();
+      assertThat(MarkEditRules.issuedFamily("EX")).isTrue();
+      assertThat(MarkEditRules.issuedFamily("HX")).isTrue();
+      assertThat(MarkEditRules.issuedFamily("EE")).isFalse();
+      assertThat(MarkEditRules.issuedFamily("PI")).isFalse();
+      assertThat(MarkEditRules.issuedFamily(null)).isFalse();
+    }
+
+    @Test
+    void anExpiredMarkPrintsAsACancelledOne() {
+      assertThat(ca.bc.gov.nrs.fta.mark.service.MarkPrintService.printable(
+          mark("EX", "B01", "12A345", "00001", null))).isTrue();
+      assertThat(ca.bc.gov.nrs.fta.mark.service.MarkPrintService.printable(
+          mark("EE", "B01", "12A345", "00001", null))).isFalse();
+    }
+
+    @Test
+    void headquartersHasHxsTransitionsAndSaveGate() {
+      MarkEditRules ex = hq(mark("EX", "B01", "12A345", "00001", null));
+      MarkEditRules hx = hq(mark("HX", "B01", "12A345", "00001", null));
+
+      assertThat(ex.statusOptions()).containsExactly("EX", "HI", "PI", "DD", "DV");
+      assertThat(ex.editable()).isEqualTo(hx.editable()).isTrue();
+      assertThat(ex.status()).isEqualTo(hx.status()).isTrue();
+      assertThat(ex.branch()).isEqualTo(hx.branch());
+      assertThat(ex.location()).isEqualTo(hx.location());
+      assertThat(ex.marking()).isEqualTo(hx.marking());
+      assertThat(ex.clients()).isEqualTo(hx.clients()).isFalse();
+      assertThat(ex.amendments()).isEqualTo(hx.amendments()).isFalse();
+    }
+
+    @Test
+    void landIndexIsLockedAsAtHx() {
+      MarkEditRules rules = hq(mark("EX", "B01", "12A345", "00001", null));
+
+      assertThat(rules.landIndex()).isFalse();
+      assertThat(rules.landIndexUpdate()).isFalse();
+      assertThat(rules.landIndexReason())
+          .isEqualTo("Land index cannot be changed while the mark is EX.");
+    }
+
+    @Test
+    void onlyAnApprovedAmendmentIsWorked() {
+      assertThat(hq(mark("EX", "B01", "12A345", "00001", "PI")).amendmentStatus()).isFalse();
+      assertThat(hq(mark("EX", "B01", "12A345", "00001", "HN")).amendmentStatus()).isTrue();
+    }
+
+    @Test
+    void aDistrictMayReinstateAnExpiredMark() {
+      MarkEditRules rules = MarkEditRules.of(mark("EX", "B01", "12A345", null, null), true, true);
+
+      assertThat(rules.editable()).isTrue();
+      assertThat(rules.status()).isTrue();
+      assertThat(rules.statusOptions()).containsExactly("EX", "HI");
+      assertThat(rules.marking()).isTrue();
+      assertThat(rules.location()).isFalse();
+      // Not for a view-only type.
+      assertThat(MarkEditRules.of(mark("EX", "B15", "12A345", null, null), true, true).status())
+          .isFalse();
+    }
+  }
 }

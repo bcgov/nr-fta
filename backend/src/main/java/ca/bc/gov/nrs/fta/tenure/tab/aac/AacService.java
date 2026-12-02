@@ -212,6 +212,7 @@ public class AacService {
   /** The tab's data; 404 when the tenure does not exist. */
   public AacResponse get(String forestFileId) {
     Header h = header(forestFileId);
+    List<AacRow> rows = rows(forestFileId);
     return new AacResponse(
         h.fileTypeCode(),
         h.awardDate(),
@@ -219,8 +220,9 @@ public class AacService {
         h.scheduleA(),
         h.scheduleB(),
         h.ttRevision(),
-        rows(forestFileId),
-        AacRules.of(h.fileTypeCode(), h.hasTimberTenure()));
+        rows,
+        AacRules.of(h.fileTypeCode(), h.hasTimberTenure()),
+        AacResponse.currentPeriodId(rows, LocalDate.now()));
   }
 
   /** SAVE_AREA: the Schedule A / B hectares. */

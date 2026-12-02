@@ -1,0 +1,41 @@
+-- =============================================================================
+-- #25  Apply AAC by effective date (allow future-dated AAC periods).
+--
+-- The app now treats "the current AAC period" as the latest one whose
+-- EFFECTIVE_DATE is on or before today. These DB objects still take the latest
+-- period regardless of date, so a future-dated row becomes "current" for
+-- billing and rent as soon as it is saved. Apply to the current source of each
+-- object owned by THE.
+--
+-- In every place below, the inner "latest period" subquery
+--
+--   (SELECT aac_allocation_period_id
+--      FROM (SELECT aac_allocation_period_id,
+--                   row_number() OVER (ORDER BY effective_date DESC) l_row
+--              FROM aac_allocation_period
+--             WHERE forest_file_id = p_forest_file_id)
+--     WHERE l_row = 1)
+--
+-- gets one added predicate:
+--
+--             WHERE forest_file_id = p_forest_file_id
+--               AND effective_date <= SYSDATE)
+--
+-- Places (line numbers from the legacy database/ddl source):
+--  1. FUNCTION THE.FTA_GET_BILLABLE_UNITS (Fta_Get_Billable_Units.FNC, ~38-43)
+--     billable Schedule B units for A01/A41/A02/A03/A04/A44/A25/A28/A29.
+--  2. PACKAGE BODY THE.FTA_940_SALE_INFO:
+--       check_sale_method_mand (~188-193), get_annual_rent (~432-437),
+--       check_sale_method (~1038-1043).
+--  3. PACKAGE BODY THE.FTA_100_TENURE.get_aac_area_type_summary, cursors
+--       aac_sched_a, aac_sched_b, aac_revenue_share (~3495-3530); the
+--       unreleased 5.10.01 copy has a 4th instance (~3574, unit of measure).
+--  4. PACKAGE BODY THE.FTA_906_ROAD_AMEND.mainline (~632-637), Schedule B area.
+--
+-- Optional (TO CONFIRM): Fta_Edit_Status_Change (~337) sums AAC over all
+-- periods to require an AAC before an H status, so a file with only a
+-- future-dated AAC passes. Add  AND aap.effective_date <= SYSDATE  to require
+-- an AAC that is in effect.
+--
+-- Linked systems that read AAC_ALLOCATION_PERIOD directly apply their own rule.
+-- =============================================================================

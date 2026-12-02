@@ -49,6 +49,8 @@ import { parseTypedDate, TYPED_DATE_PATTERN } from '@/utils/typedDate';
 import {
   changesAmendment,
   createForm,
+  isCancelledMark,
+  isIssuedFamily,
   issuing,
   MAX,
   TERM_OPTIONS,
@@ -297,7 +299,7 @@ const MarkApplicationPanel: FC<Props> = ({
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
       // Print issues only an approved (HN) amendment. A pending (PI) one is left as it
       // is, which otherwise looks like the print did nothing.
-      if (mark.outstandingAmendStatus === 'PI' && mark.markStatusCode !== 'HX') {
+      if (mark.outstandingAmendStatus === 'PI' && !isCancelledMark(mark.markStatusCode)) {
         display({
           kind: 'warning',
           title: 'The amendment was not issued.',
@@ -343,8 +345,8 @@ const MarkApplicationPanel: FC<Props> = ({
     }
   };
 
-  // Legacy offered Print once the status began with H (HN, HI, HX…).
-  const printable = (mark.markStatusCode ?? '').startsWith('H');
+  // Legacy offered Print once the status began with H (HN, HI, HX…); EX stands in for HX.
+  const printable = isIssuedFamily(mark.markStatusCode);
 
   // Submit to HQ — a district's PA application goes to Headquarters as PI. The
   // button is always there. For a district it stays enabled, and a click that can't

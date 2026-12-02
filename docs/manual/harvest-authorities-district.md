@@ -185,6 +185,12 @@ saves the permit with warnings, they appear in the confirmation message. For
 example, "Issue Date precedes file issue/award date." when the permit's
 **Issue Date** is before the tenure's award date.
 
+When you change **Cruise Based** to **Yes**, FTA sets **Waste Assessment
+Required** to **No** on the permit's cut blocks that are still open and have
+no waste assessment. The confirmation message says how many, for example
+"Waste Assessment Required was set to No on 3 cut blocks of this
+cruise-based permit." Changing it back to **No** leaves the blocks as they are.
+
 ![The Edit cutting permit dialog](images/ha-edit-cutting-permit.png)
 
 ### Retire a cutting permit

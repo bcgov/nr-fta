@@ -49,6 +49,7 @@ import {
   getDistrictOrgUnits,
   getPrimaryIds,
   getPrivateMarkAmendStatuses,
+  getPrivateMarkStatuses,
   getSalvageTypes,
   type CodeOption,
 } from '@/services/codeLists';
@@ -171,7 +172,12 @@ const TimberMarkSearch: FC = () => {
     Promise.allSettled([
       getDistrictOrgUnits(),
       getFileTypes(),
-      getHarvestAuthStatuses(),
+      // EX (Expired, FTA_520's stand-in for HX on a private mark) is only in the private
+      // mark status list, not the harvest authority one behind this filter: take it from there.
+      getHarvestAuthStatuses().then(async (ha) => {
+        const pm = await getPrivateMarkStatuses().catch((): CodeOption[] => []);
+        return [...ha, ...pm.filter((o) => o.code === 'EX' && !ha.some((h) => h.code === 'EX'))];
+      }),
       getFileClientTypes(),
       getSalvageTypes(),
       getLandDistricts(),

@@ -52,9 +52,14 @@ const YES_NO: CodeOption[] = [
 ];
 
 /** Options for a code select, plus the stored value when the list no longer has it. */
+/**
+ * The list plus the record's stored code when the list no longer offers it (an expired code), so
+ * the select shows it and an unchanged save keeps it. Labelled with its stored description, else
+ * "<code> (expired)".
+ */
 const withCurrent = (options: CodeOption[], code: string, label?: string) =>
   code && !options.some((o) => o.code === code)
-    ? [{ code, description: label || code }, ...options]
+    ? [{ code, description: label || `${code} (expired)` }, ...options]
     : options;
 
 /** yyyy-mm-dd in local time — what the package parses. */
@@ -299,7 +304,7 @@ const DetailsView: FC<{ details: TenureDetails; canEdit: boolean; onSaved: () =>
         onChange={(e) => set(key, e.target.value)}
       >
         {blank && <SelectItem value="" text="" />}
-        {withCurrent(list, f(key), descriptions[key]).map((o) => (
+        {withCurrent(list, v(key), descriptions[key]).map((o) => (
           <SelectItem key={o.code} value={o.code} text={o.description || o.code} />
         ))}
       </Select>
@@ -477,7 +482,9 @@ const DetailsView: FC<{ details: TenureDetails; canEdit: boolean; onSaved: () =>
         dateField(
           'Effective Date',
           'awardDate',
-          !(f('fileStatusSt').startsWith('H') && f('fileStatusSt') !== 'HN'),
+          // Required once held, as legacy — but not at HN, nor at HA: the Effective Date and
+          // term are entered at issuance (HI).
+          !(f('fileStatusSt').startsWith('H') && !['HN', 'HA'].includes(f('fileStatusSt'))),
         ),
         layout.showTenureTerm &&
           field(

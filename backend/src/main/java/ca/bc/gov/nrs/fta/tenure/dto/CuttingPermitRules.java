@@ -26,6 +26,8 @@ import java.time.LocalDate;
  * @param canAssignMarks        legacy offers Assign Marks to Blocks on FSJ permits only, in any
  *                              status
  * @param canSuspendBlocks      Cut Block Suspensions, in any status
+ * @param canChangeDistrict     the permit's District (legacy's Super User, here FTA_ADMIN; client
+ *                              change #35), wherever Save is offered
  */
 public record CuttingPermitRules(
     boolean canSave,
@@ -41,7 +43,8 @@ public record CuttingPermitRules(
     boolean canChangePostponements,
     boolean canRescindAnytime,
     boolean canAssignMarks,
-    boolean canSuspendBlocks) {
+    boolean canSuspendBlocks,
+    boolean canChangeDistrict) {
 
   /** Before this legacy refuses a postponement ({@code awardEarlierThanHPAllowedDt}). */
   static final LocalDate POSTPONE_RULE_START = LocalDate.of(2003, 11, 4);
@@ -104,13 +107,14 @@ public record CuttingPermitRules(
             && f.retirementDate() == null && !f.applicationInProgress(),
         canSave && f.senior(),
         canSave && f.senior() && postponeProblem(
-            status, f.issueDate(), f.latestPostponementRescinded()) == null,
+            status, f.issueDate(), f.latestPostponementRescinded(), f.admin()) == null,
         managing && ("HP".equals(status) || f.admin()),
         managing && f.admin(),
         // fta902CpDetail.jsp shows Assign Marks to Blocks and Cut Block Suspensions whatever
         // the permit's status.
         editable && f.fsj(),
-        managing);
+        managing,
+        canSave && f.admin());
   }
 
   /** {@code setProtectedAndHideParams}: issued terms belong to senior users; HP's to no one. */
@@ -120,13 +124,22 @@ public record CuttingPermitRules(
 
   /** {@code hpStatusCheck} for a new postponement: null when one may be added, else why not. */
   public static String postponeProblem(String status, LocalDate issueDate, boolean rescinded) {
+    return postponeProblem(status, issueDate, rescinded, false);
+  }
+
+  /**
+   * As {@link #postponeProblem(String, LocalDate, boolean)}; an administrator (FTA_ADMIN, legacy's
+   * Super User) may postpone again after a rescinded postponement (client change #39).
+   */
+  public static String postponeProblem(
+      String status, LocalDate issueDate, boolean rescinded, boolean admin) {
     if (!"HP".equals(status) && !"HI".equals(status)) {
       return MSG_HP_FROM;
     }
     if (issueDate == null || issueDate.isBefore(POSTPONE_RULE_START)) {
       return MSG_HP_ISSUE;
     }
-    return rescinded ? MSG_HP_RESCINDED : null;
+    return rescinded && !admin ? MSG_HP_RESCINDED : null;
   }
 
   /** Legacy asks Catastrophic of a permit on a file awarded before this. */
@@ -153,14 +166,39 @@ public record CuttingPermitRules(
    */
   public static String statusChangeProblem(
       String previous, String next, boolean senior, LocalDate latestExpiry, LocalDate today) {
+    return statusChangeProblem(previous, next, senior, false, null, latestExpiry, today);
+  }
+
+  /**
+   * As {@link #statusChangeProblem(String, String, boolean, LocalDate, LocalDate)}, except that an
+   * administrator (FTA_ADMIN, legacy's Super User) may save HI to HP (client change #39) — to
+   * postpone again after a rescind, then reinstate the rescinded postponement — subject only to
+   * the November 2003 issue-date rule. Legacy's 5.10.01 package skips {@code
+   * Fta_Edit_Status_Change} for the Super User; the deployed package passes HI to HP for a senior
+   * user already.
+   */
+  public static String statusChangeProblem(
+      String previous,
+      String next,
+      boolean senior,
+      boolean admin,
+      LocalDate issueDate,
+      LocalDate latestExpiry,
+      LocalDate today) {
     if (next.equals(previous) || !("HP".equals(next) || "HP".equals(previous))) {
       return null;
     }
-    if (!senior) {
+    if (!senior && !admin) {
       return MSG_ROLE_HP.formatted(previous, next);
     }
     if ("HP".equals(next)) {
-      return MSG_HP_NOT_CREATED;
+      if (!admin) {
+        return MSG_HP_NOT_CREATED;
+      }
+      if (!"HI".equals(previous)) {
+        return MSG_HP_FROM;
+      }
+      return issueDate == null || issueDate.isBefore(POSTPONE_RULE_START) ? MSG_HP_ISSUE : null;
     }
     if (!"HI".equals(next)) {
       return MSG_HP_TO;

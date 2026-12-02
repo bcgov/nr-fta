@@ -22,6 +22,10 @@ interface ImportMetaEnv {
   // SNC (Status and Clearance) web that the Tenure Application tab's SNC link opens; legacy's
   // sncsc-web.url, set per environment. Blank shows SNC unlinked (lib/externalUrls.ts).
   readonly VITE_SNC_URL?: string;
+  // The Client system's page for one client, opened from the client number on Associated clients
+  // and Mark clients; `{clientNumber}` is replaced by the number. Set per environment; blank hides
+  // the link (lib/externalUrls.ts).
+  readonly VITE_CLIENT_URL?: string;
 }
 
 interface ImportMeta {

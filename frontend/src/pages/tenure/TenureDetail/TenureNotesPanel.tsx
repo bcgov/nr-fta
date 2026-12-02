@@ -1,6 +1,8 @@
 import { Add, AddComment } from '@carbon/icons-react';
 import {
   Button,
+  OverflowMenu,
+  OverflowMenuItem,
   Stack,
   Table,
   TableBody,
@@ -21,7 +23,13 @@ import { useAuth } from '@/context/auth/useAuth';
 import { useNotification } from '@/context/notification/useNotification';
 import { useApiResource } from '@/hooks/useApiResource';
 import { canAddTenureNotes } from '@/routes/access';
-import { addTenureNote, getTenureNotes, TENURE_NOTE_MAX_LENGTH } from '@/services/tenure_notes';
+import {
+  addTenureNote,
+  getTenureNotes,
+  TENURE_NOTE_MAX_LENGTH,
+  updateTenureNote,
+  type TenureNote,
+} from '@/services/tenure_notes';
 import { formatDate } from '@/utils/formatDate';
 
 import type { SharedTenurePanelProps } from './panelProps';
@@ -55,8 +63,8 @@ const validate = (text: string): string | null =>
 /**
  * The Notes tab of the tenure detail — legacy FTA970 (Forest Notes), as the
  * private-mark Notes tab: an empty state, or the list (newest first) with an
- * Add button above it, and a small modal to add. Notes are append-only; as in
- * legacy, a file in status PE cannot take one.
+ * Add button above it, and a small modal to add or change a note. A note may be
+ * added at any file status, and changed by its author or an Administrator.
  */
 const TenureNotesPanel: FC<SharedTenurePanelProps> = ({ tenure }) => {
   const forestFileId = tenure.forestFileId;
@@ -68,16 +76,19 @@ const TenureNotesPanel: FC<SharedTenurePanelProps> = ({ tenure }) => {
   const { data, loading, error, reload } = useApiResource(fetcher, [forestFileId]);
 
   const [open, setOpen] = useState(false);
+  /** The note being changed; null when adding. */
+  const [editing, setEditing] = useState<TenureNote | null>(null);
   const [note, setNote] = useState('');
   const [showValidation, setShowValidation] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const allowed = canEdit && !!data?.canAdd;
+  const allowed = canEdit;
 
   const invalid = validate(note);
 
-  const openDialog = () => {
-    setNote('');
+  const openDialog = (target: TenureNote | null) => {
+    setEditing(target);
+    setNote(target?.note ?? '');
     setShowValidation(false);
     setOpen(true);
   };
@@ -93,14 +104,18 @@ const TenureNotesPanel: FC<SharedTenurePanelProps> = ({ tenure }) => {
     }
     setSaving(true);
     try {
-      await addTenureNote(forestFileId, note);
-      display({ kind: 'success', title: 'Note added.', timeout: 5000 });
+      if (editing) {
+        await updateTenureNote(forestFileId, editing.noteId, note, editing.revisionCount);
+      } else {
+        await addTenureNote(forestFileId, note);
+      }
+      display({ kind: 'success', title: editing ? 'Note saved.' : 'Note added.', timeout: 5000 });
       setOpen(false);
       reload();
     } catch (err) {
       display({
         kind: 'error',
-        title: 'Could not add the note.',
+        title: editing ? 'Could not save the note.' : 'Could not add the note.',
         subtitle: err instanceof Error ? err.message : 'Request failed',
         timeout: 9000,
       });
@@ -115,7 +130,7 @@ const TenureNotesPanel: FC<SharedTenurePanelProps> = ({ tenure }) => {
       size={primary ? undefined : 'sm'}
       renderIcon={Add}
       disabled={!allowed}
-      onClick={openDialog}
+      onClick={() => openDialog(null)}
     >
       Add note
     </Button>
@@ -146,16 +161,28 @@ const TenureNotesPanel: FC<SharedTenurePanelProps> = ({ tenure }) => {
                         <TableHeader>Entered By</TableHeader>
                         <TableHeader>Entered</TableHeader>
                         <TableHeader>Note</TableHeader>
+                        <TableHeader>Actions</TableHeader>
                       </TableRow>
                     </TableHead>
                     <TableBody>
-                      {data.notes.map((n, i) => (
-                        <TableRow key={`${n.entryTimestamp ?? 'note'}-${i}`}>
+                      {data.notes.map((n) => (
+                        <TableRow key={n.noteId}>
                           <TableCell>
                             <UserName userId={n.entryUserid} />
                           </TableCell>
                           <TableCell>{formatTimestamp(n.entryTimestamp)}</TableCell>
                           <TableCell className="detail-tab__long-text">{n.note || '—'}</TableCell>
+                          <TableCell>
+                            <OverflowMenu
+                              size="sm"
+                              flipped
+                              aria-label="Note actions"
+                              iconDescription="Note actions"
+                              disabled={!allowed || !n.canEdit}
+                            >
+                              <OverflowMenuItem itemText="Edit" onClick={() => openDialog(n)} />
+                            </OverflowMenu>
+                          </TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -171,14 +198,14 @@ const TenureNotesPanel: FC<SharedTenurePanelProps> = ({ tenure }) => {
         passiveModal
         size="sm"
         className="detail-dialog"
-        modalHeading="Add note"
+        modalHeading={editing ? 'Edit note' : 'Add note'}
         onRequestClose={closeDialog}
         preventCloseOnClickOutside
       >
         <Stack gap={5}>
           <p className="detail-dialog__subtitle">
-            All fields are required unless marked optional. Notes are added to the tenure&apos;s
-            forest file and cannot be changed afterwards.
+            All fields are required unless marked optional. Notes are kept on the tenure&apos;s
+            forest file; only a note&apos;s author or an Administrator can change it.
           </p>
           <TextArea
             id="tenure-note"
@@ -198,7 +225,7 @@ const TenureNotesPanel: FC<SharedTenurePanelProps> = ({ tenure }) => {
             Cancel
           </Button>
           <Button kind="primary" disabled={saving} onClick={() => void submit()}>
-            {saving ? 'Adding…' : 'Add note'}
+            {editing ? (saving ? 'Saving…' : 'Save') : saving ? 'Adding…' : 'Add note'}
           </Button>
         </div>
       </Modal>

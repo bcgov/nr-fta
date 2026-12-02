@@ -292,6 +292,7 @@ const TenureApplicationPanel: FC<SharedTenurePanelProps> = ({
     const headers: string[] = [
       'Submission ID',
       'Submitted',
+      'Submitted by',
       'Org',
       'Application ID',
       ...(cols.status ? ['Status'] : []),
@@ -309,6 +310,7 @@ const TenureApplicationPanel: FC<SharedTenurePanelProps> = ({
       ...(cols.area ? ['Area (Hectares)'] : []),
       'Decision date',
       'Issue date',
+      'Rejected / issued by',
       'SNC',
       'Exhibit A',
       'Prof dec',
@@ -336,6 +338,9 @@ const TenureApplicationPanel: FC<SharedTenurePanelProps> = ({
                 <TableRow key={rowKey(r, i)}>
                   <TableCell>{dash(r.submissionId)}</TableCell>
                   <TableCell>{date(r.submissionDate)}</TableCell>
+                  <TableCell>
+                    <UserName userId={r.submittedBy} />
+                  </TableCell>
                   <TableCell title={r.orgUnitName ?? undefined}>{dash(r.orgUnitCode)}</TableCell>
                   <TableCell>{dash(r.tenureAppId)}</TableCell>
                   {cols.status && (
@@ -375,6 +380,9 @@ const TenureApplicationPanel: FC<SharedTenurePanelProps> = ({
                   {cols.area && <TableCell>{num(r.objectArea)}</TableCell>}
                   <TableCell>{date(r.decisionDate)}</TableCell>
                   <TableCell>{date(r.issuanceDate)}</TableCell>
+                  <TableCell>
+                    <UserName userId={r.decidedBy} />
+                  </TableCell>
                   <TableCell>
                     {/* Legacy 950x: an SNC link to the application's status request. */}
                     {!r.clearanceStatusRequestUri ? (

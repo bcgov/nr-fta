@@ -1,0 +1,10 @@
+.client-number {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.client-number__link {
+  display: inline-flex;
+  color: var(--cds-link-primary, #0f62fe);
+}

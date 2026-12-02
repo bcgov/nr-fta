@@ -81,6 +81,12 @@ parameters:
   - name: VITE_SNC_URL
     description: SNC web URL for the Tenure Application SNC link; blank shows it unlinked
     required: false
+  # The Client system's page for one client, linked from client numbers (src/lib/externalUrls.ts);
+  # {clientNumber} is replaced by the number. Set per environment through the GitHub variable
+  # VITE_CLIENT_URL; blank hides the link.
+  - name: VITE_CLIENT_URL
+    description: Client system URL template with {clientNumber}; blank hides the client link
+    required: false
 
 objects:
   # ── Deployment ────────────────────────────────────────────
@@ -167,6 +173,8 @@ objects:
                   value: ${VITE_GBS_URL}
                 - name: VITE_SNC_URL
                   value: ${VITE_SNC_URL}
+                - name: VITE_CLIENT_URL
+                  value: ${VITE_CLIENT_URL}
               volumeMounts:
                 - name: srv
                   mountPath: /srv

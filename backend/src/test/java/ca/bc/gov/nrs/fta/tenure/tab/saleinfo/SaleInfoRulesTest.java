@@ -233,7 +233,7 @@ class SaleInfoRulesTest {
           "DX", "A20", "HI", true, "A", "N", null, "N", null, true, false, true));
       SaleInfoUpdateRequest v = with(base(), "A", null, "N", null, null, null);
       assertThat(SaleInfoFieldChecks.check(v, r, "A20", "HI", null, "A", false).errors())
-          .containsExactly("Planned BCTS Cat. is mandatory.", "Sold BCTS Cat. is mandatory.",
+          .containsExactly("Planned BCTS Cat. is mandatory.", "Advertised BCTS Cat is mandatory.",
               "Planned Sale Date is mandatory.",
               "Tender Date is Mandatory when not Cash Sales and when in Harvesting Status.");
     }
@@ -245,7 +245,7 @@ class SaleInfoRulesTest {
           null, null, "3", "3", null, null, null, null, 1L, 1L, null, null);
       assertThat(check(v, "A23", "PI", null, "A").errors())
           .contains("Planned BCTS Cat. Code of 3 is not allowed for this file type.",
-              "Sold BCTS Cat. Code of 3 is not allowed for this file type.");
+              "Advertised BCTS Cat Code of 3 is not allowed for this file type.");
     }
   }
 }

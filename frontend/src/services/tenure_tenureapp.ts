@@ -54,6 +54,10 @@ export interface TenureAppRow {
   clearanceStatusRequestUri: string | null;
   decisionDate: string | null;
   issuanceDate: string | null;
+  /** Who submitted the application (its entry user id), when recorded. */
+  submittedBy: string | null;
+  /** Who rejected (REJ) or issued (ISS) it, when the record can tell; else null. */
+  decidedBy: string | null;
   issuePermitAllowed: boolean;
   issuePermitReason: string | null;
 }

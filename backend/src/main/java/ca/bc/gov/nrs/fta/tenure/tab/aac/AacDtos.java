@@ -2,6 +2,7 @@ package ca.bc.gov.nrs.fta.tenure.tab.aac;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
 
 /** The AAC tab's request and response shapes (legacy FTA930, Allowable Annual Cut). */
@@ -21,6 +22,8 @@ public final class AacDtos {
    *                           timber tenure record
    * @param rows               the AAC history, most recent period first — legacy's order
    * @param rules              what may be changed
+   * @param currentPeriodId    the period in effect today: the latest effective date on or
+   *                           before today (periods after it are future-dated); null when none
    */
   public record AacResponse(
       String fileTypeCode,
@@ -30,7 +33,21 @@ public final class AacDtos {
       BigDecimal scheduleBArea,
       Long areaRevisionCount,
       List<AacRow> rows,
-      AacRules rules) {}
+      AacRules rules,
+      Long currentPeriodId) {
+
+    /**
+     * The period in effect on {@code today} among {@code rows}: the latest effective date on or
+     * before it — a future-dated period applies only from its date.
+     */
+    public static Long currentPeriodId(List<AacRow> rows, LocalDate today) {
+      return rows.stream()
+          .filter(r -> r.effectiveDate() != null && !r.effectiveDate().isAfter(today))
+          .max(Comparator.comparing(AacRow::effectiveDate))
+          .map(AacRow::periodId)
+          .orElse(null);
+    }
+  }
 
   /**
    * One AAC history row: an allocation amount within its allocation period.
