@@ -78,6 +78,9 @@ export const getBillingReportDistricts = () => list('billing-report-districts');
  */
 export const getTenureAdminOrgUnits = () => list('tenure-admin-org-units');
 
+/** Tenure Search's Admin Org: regions and districts, the only levels its filter acts on. */
+export const getTenureSearchOrgUnits = () => list('tenure-search-org-units');
+
 /** Region-level org units (code = ORG_UNIT_NO), for the FTA640 Region dropdown. */
 export const getRegions = () => list('regions');
 

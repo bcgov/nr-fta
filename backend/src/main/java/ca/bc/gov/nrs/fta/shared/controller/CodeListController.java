@@ -45,6 +45,11 @@ public class CodeListController {
     return ResponseEntity.ok(all ? codeListService.allOrgUnits() : codeListService.orgUnits());
   }
 
+  @GetMapping("/tenure-search-org-units")
+  public ResponseEntity<List<CodeOptionDto>> tenureSearchOrgUnits() {
+    return ResponseEntity.ok(codeListService.tenureSearchOrgUnits());
+  }
+
   @GetMapping("/districts")
   public ResponseEntity<List<CodeOptionDto>> districts() {
     return ResponseEntity.ok(codeListService.districts());

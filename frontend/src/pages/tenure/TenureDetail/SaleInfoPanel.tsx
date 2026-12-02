@@ -10,6 +10,7 @@ import type { CodeOption } from '@/services/codeLists';
 import {
   getBctsCategories,
   getDepositTypes,
+  getPaymentMethods,
   getSaleMethods,
   getSaleTypes,
   getTenureSaleInfo,
@@ -64,6 +65,7 @@ interface Form {
   scrtyDepositAmt: string;
   otherDepositCode: string;
   otherDepositAmt: string;
+  paymentMethodCode: string;
 }
 
 type Errors = Partial<Record<keyof Form, string>>;
@@ -74,6 +76,7 @@ const str = (v: string | number | null | undefined) =>
 const createForm = (s: SaleInfo): Form => ({
   saleMethodCode: s.saleMethodCode ?? s.rules.defaultSaleMethodCode ?? '',
   saleTypeCode: str(s.saleTypeCode),
+  paymentMethodCode: s.paymentMethodCode ?? 'A',
   salvageInd: s.rules.salvage ? (s.salvageInd ?? 'N') : 'Y',
   minorFacilityInd: s.minorFacilityInd ?? 'N',
   adminAreaInd: s.adminAreaInd ?? 'N',
@@ -185,9 +188,16 @@ interface Lists {
   saleTypes: CodeOption[];
   deposits: CodeOption[];
   categories: CodeOption[];
+  paymentMethods: CodeOption[];
 }
 
-const NO_LISTS: Lists = { saleMethods: [], saleTypes: [], deposits: [], categories: [] };
+const NO_LISTS: Lists = {
+  saleMethods: [],
+  saleTypes: [],
+  deposits: [],
+  categories: [],
+  paymentMethods: [],
+};
 
 /** The list, plus the stored value when the list no longer carries it (an expired code). */
 const withCurrent = (options: CodeOption[], code: string | null, desc: string | null) =>
@@ -223,9 +233,15 @@ const SaleInfoPanel: FC<TenurePanelProps> = ({ tenure, canEdit }) => {
   useEffect(() => {
     if (!editing) return;
     let cancelled = false;
-    Promise.all([getSaleMethods(), getSaleTypes(), getDepositTypes(), getBctsCategories()])
-      .then(([saleMethods, saleTypes, deposits, categories]) => {
-        if (!cancelled) setLists({ saleMethods, saleTypes, deposits, categories });
+    Promise.all([
+      getSaleMethods(),
+      getSaleTypes(),
+      getDepositTypes(),
+      getBctsCategories(),
+      getPaymentMethods(),
+    ])
+      .then(([saleMethods, saleTypes, deposits, categories, paymentMethods]) => {
+        if (!cancelled) setLists({ saleMethods, saleTypes, deposits, categories, paymentMethods });
       })
       .catch(() => {
         if (!cancelled) {
@@ -283,6 +299,7 @@ const SaleInfoPanel: FC<TenurePanelProps> = ({ tenure, canEdit }) => {
       const { warnings } = await saveTenureSaleInfo(forestFileId, {
         saleMethodCode: orNull(form.saleMethodCode),
         saleTypeCode: orNull(form.saleTypeCode),
+        paymentMethodCode: orNull(form.paymentMethodCode),
         salvageInd: orNull(form.salvageInd),
         minorFacilityInd: orNull(form.minorFacilityInd),
         adminAreaInd: orNull(form.adminAreaInd),
@@ -456,7 +473,15 @@ const SaleInfoPanel: FC<TenurePanelProps> = ({ tenure, canEdit }) => {
           ),
         { optional: true },
       ),
-      { label: 'Payment Method', value: coded(s.paymentMethodCode, s.paymentMethodDesc) },
+      // Legacy opened Payment Method only to its super user; Administrators have that override.
+      field('Payment Method', coded(s.paymentMethodCode, s.paymentMethodDesc), isOpen(), () =>
+        select(
+          'paymentMethodCode',
+          'Payment Method',
+          withCurrent(lists.paymentMethods, s.paymentMethodCode, s.paymentMethodDesc),
+          null,
+        ),
+      ),
       field(
         'Planned Sale Date',
         date(s.plannedSaleDate),

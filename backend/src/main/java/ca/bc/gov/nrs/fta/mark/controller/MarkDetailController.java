@@ -356,10 +356,24 @@ public class MarkDetailController {
   /**
    * The {@code FTA_TIMBER_MARK_DISTRICT_ADMIN} role — legacy's district organization level:
    * its print marks the mark issued, its applications start PA, and it submits them to HQ.
+   * Someone who also holds {@code FTA_ADMIN} or the Headquarters timber mark role is
+   * Headquarters, as the screen's single effective role shows them; otherwise the district
+   * rules would hide the Headquarters fields (e.g. Amendment Status) from them.
    */
   public static boolean isDistrictUser(Authentication authentication) {
-    return authentication != null && authentication.getAuthorities().stream()
-        .anyMatch(a -> RoleConstants.TIMBER_MARK_DISTRICT_AUTHORITY.equals(a.getAuthority()));
+    if (authentication == null) {
+      return false;
+    }
+    boolean district = false;
+    for (GrantedAuthority granted : authentication.getAuthorities()) {
+      String a = granted.getAuthority();
+      if (RoleConstants.ADMIN_AUTHORITY.equals(a)
+          || RoleConstants.TIMBER_MARK_HEADQUARTERS_AUTHORITY.equals(a)) {
+        return false;
+      }
+      district |= RoleConstants.TIMBER_MARK_DISTRICT_AUTHORITY.equals(a);
+    }
+    return district;
   }
 
   /** The roles that may write private marks — the same pair the PUT rule admits. */

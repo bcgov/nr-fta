@@ -102,8 +102,8 @@ const toIsoDate = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /**
- * The Mark summary card's fields, in pairs: two to a row, left then right. Reg /
- * Comp has a row of its own, and Legal spans the card.
+ * The Mark summary card's fields, in pairs: two to a row, left then right. Legal
+ * spans the card, with Cascade and Reg / Comp paired after it.
  */
 const MARK_SUMMARY_ORDER = [
   'Timber Mark',
@@ -112,16 +112,33 @@ const MARK_SUMMARY_ORDER = [
   'Mark Holder',
   'District',
   'Region',
+  'Application Date',
+  'Initial Term',
   'Marking Requirements',
   'Marking Instrument',
-  'Application Date',
+  'Management Unit',
   'Geographic Location',
   'LTO PID',
   'Area (Hectares)',
-  'Management Unit',
+  'Legal',
   'Cascade',
   'Reg / Comp',
-  'Legal',
+];
+
+/** The Administration card's fields, in pairs as the Mark summary's. */
+const ADMINISTRATION_ORDER = [
+  'Mark Type',
+  'Timber Mark Status',
+  'Issued',
+  'Expired',
+  'Extended',
+  'Cancelled',
+  'Crown Granted Date',
+  'Crown Granted Description',
+  'Extension Count',
+  'Amendment Count',
+  'Amendment Status',
+  'Amended Date',
 ];
 
 /**
@@ -278,6 +295,17 @@ const MarkApplicationPanel: FC<Props> = ({
       anchor.remove();
       // Released after the click has handed the file to the browser's download.
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      // Print issues only an approved (HN) amendment. A pending (PI) one is left as it
+      // is, which otherwise looks like the print did nothing.
+      if (mark.outstandingAmendStatus === 'PI' && mark.markStatusCode !== 'HX') {
+        display({
+          kind: 'warning',
+          title: 'The amendment was not issued.',
+          subtitle:
+            'It is still pending (PI). Headquarters must approve it (HN) before a print issues it.',
+          timeout: 12000,
+        });
+      }
       onSaved();
     } catch (err) {
       display({
@@ -587,6 +615,17 @@ const MarkApplicationPanel: FC<Props> = ({
     field('Application Date', date(mark.markApplicationDate), open(rules?.applicationDate), () =>
       dateInput('applicationDate', 'Application Date'),
     ),
+    field(
+      'Initial Term',
+      mark.tenureTerm != null ? `${mark.tenureTerm} months` : '—',
+      open(rules?.term),
+      () =>
+        select(
+          'tenureTerm',
+          'Initial Term',
+          TERM_OPTIONS.map((t) => ({ code: t, description: `${t} months` })),
+        ),
+    ),
     { label: 'Mark Holder', value: dash(mark.clientName) },
     {
       label: 'Client Number',
@@ -664,17 +703,6 @@ const MarkApplicationPanel: FC<Props> = ({
           open(rules?.status),
           () => select('markStatusCode', 'Timber Mark Status', statusOptions, false),
         ),
-    field(
-      'Initial Term',
-      mark.tenureTerm != null ? `${mark.tenureTerm} months` : '—',
-      open(rules?.term),
-      () =>
-        select(
-          'tenureTerm',
-          'Initial Term',
-          TERM_OPTIONS.map((t) => ({ code: t, description: `${t} months` })),
-        ),
-    ),
     field('Issued', date(mark.markIssueDate), open(rules?.branch), () =>
       dateInput('markIssueDate', 'Issued'),
     ),
@@ -746,9 +774,13 @@ const MarkApplicationPanel: FC<Props> = ({
       // District"); one column truncates them in the select.
       span2: editing,
     },
-    field('Geographic Location', dash(mark.permitBlockLocn), locationOpen, () =>
-      text('permitBlockLocn', 'Geographic Location', MAX.permitBlockLocn),
-    ),
+    {
+      ...field('Geographic Location', dash(mark.permitBlockLocn), locationOpen, () =>
+        text('permitBlockLocn', 'Geographic Location', MAX.permitBlockLocn),
+      ),
+      // Full width beside a full-width Management Unit, so LTO PID and Area stay paired.
+      span2: editing,
+    },
     field(
       'Area (Hectares)',
       mark.permitBlockArea != null ? nf.format(mark.permitBlockArea) : '—',
@@ -783,17 +815,13 @@ const MarkApplicationPanel: FC<Props> = ({
       // Unit names run long ("U 24 — Prince George TSA"), as District's do.
       span2: editing,
     },
-    {
-      ...field('Cascade', dash(mark.cascadeSplitDesc ?? mark.cascadeSplitCode), locationOpen, () =>
-        select(
-          'cascadeSplitCode',
-          'Cascade',
-          withCurrent(codes.cascades, mark.cascadeSplitCode ?? '', mark.cascadeSplitDesc),
-        ),
+    field('Cascade', dash(mark.cascadeSplitDesc ?? mark.cascadeSplitCode), locationOpen, () =>
+      select(
+        'cascadeSplitCode',
+        'Cascade',
+        withCurrent(codes.cascades, mark.cascadeSplitCode ?? '', mark.cascadeSplitDesc),
       ),
-      // Full width beside a full-width Management Unit, as Region is beside District.
-      span2: editing,
-    },
+    ),
     field(
       'Reg / Comp',
       regComp,
@@ -902,7 +930,11 @@ const MarkApplicationPanel: FC<Props> = ({
           icon={Report}
           fields={inOrder([...summaryFields, ...locationFields], MARK_SUMMARY_ORDER)}
         />
-        <DetailTile title="Administration" icon={Calendar} fields={administrationFields} />
+        <DetailTile
+          title="Administration"
+          icon={Calendar}
+          fields={inOrder(administrationFields, ADMINISTRATION_ORDER)}
+        />
       </div>
 
       {editing && (

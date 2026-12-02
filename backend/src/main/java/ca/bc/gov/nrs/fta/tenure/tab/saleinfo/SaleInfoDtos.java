@@ -97,7 +97,10 @@ public final class SaleInfoDtos {
       BigDecimal otherDepositAmt,
       Long hsRevisionCount,
       Long tdRevisionCount,
-      Long auRevisionCount) {}
+      Long auRevisionCount,
+      // Payment Method: open to Administrators (legacy super user); blank keeps the stored
+      // value, or A on a new record (Fta940SaleInfoForm defaulted a blank to A).
+      String paymentMethodCode) {}
 
   /** What a save returns: legacy's non-blocking warnings (the record was saved). */
   public record SaleInfoSaveResult(List<String> warnings) {}

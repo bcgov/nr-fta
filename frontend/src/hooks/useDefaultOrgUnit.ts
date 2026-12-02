@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState, type SetStateAction } from 'react';
 
 import type { CodeOption } from '@/services/codeLists';
-import { getUserOrgUnitDefault, type UserOrgUnitDefault } from '@/services/org_unit_maint';
+import { getUserOrgUnitDefault, type UserOrgUnitDefault } from '@/services/user_org_unit';
 
 /**
- * The signed-in user's default org unit (Org Unit Maintenance), or undefined until it has loaded
+ * The signed-in user's default district (from their FAM scope), or undefined until it has loaded
  * or when it could not be read — a screen then simply starts without it, as nothing depends on
  * it but a preselected district.
  */

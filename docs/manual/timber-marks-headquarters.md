@@ -215,7 +215,13 @@ makes the mark **HI**.
 Select **Print** on the **Mark application** tab. The timber mark
 certificate downloads as a PDF. **Print** is available once the status
 starts with H (HN, HI or HX). Your print doesn't change any status; only a
-district's print moves HN to HI.
+district's print moves HN to HI. If you also hold the Timber Mark District
+Administrator role, you still work as Headquarters, so your print doesn't
+issue the mark either.
+
+If the mark has a pending (**PI**) amendment, the page says "The amendment
+was not issued." Approve it (**HN**) first; the district's next print issues
+it.
 
 ### Take a snapshot
 

@@ -12,7 +12,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  TextInput,
+  Select,
+  SelectItem,
   Tile,
 } from '@carbon/react';
 import { useCallback, useEffect, useRef, useState, type FC, type FormEvent } from 'react';
@@ -24,7 +25,9 @@ import { useSessionState, type LastSearch } from '@/hooks/useSessionState';
 import { nextColumnSort, sortHeaderProps } from '@/lib/columnSort';
 import { safeErrorMessage } from '@/lib/errorMessage';
 import PageLayout from '@/pages/PageLayout';
+import type { CodeOption } from '@/services/codeLists';
 import {
+  getMgmtUnitTypes,
   mgmtUnitSearchExportPath,
   searchManagementUnits,
   type MgmtUnitSearch,
@@ -33,10 +36,12 @@ import {
 import { DEFAULT_PAGE_SIZE, PAGE_SIZES } from '@/services/paging';
 import { formatDate } from '@/utils/formatDate';
 
+/** Legacy SIL004's columns. Keep in step with the backend export. */
 const HEADERS = [
-  { key: 'mgmtUnitTypeCode', header: 'Management unit type' },
-  { key: 'description', header: 'Description' },
-  { key: 'effectiveDate', header: 'Effective date' },
+  { key: 'mgmtUnitTypeDesc', header: 'Management unit type' },
+  { key: 'mgmtUnitId', header: 'Management unit ID' },
+  { key: 'description', header: 'Management unit name' },
+  // Not in legacy: without it an expired unit looks like a current one.
   { key: 'expiryDate', header: 'Expiry date' },
 ];
 
@@ -53,9 +58,10 @@ const EMPTY_FORM: MgmtUnitSearchParams = {};
 /**
  * SIL004 — Management Unit Search.
  *
- * <p>The legacy screen offers a single management-unit-type dropdown; the code
- * and description filters here narrow that same list rather than reproducing a
- * legacy behaviour. Reference data, so rows are not clickable.
+ * <p>As legacy: one Management Unit Type dropdown (blank for every type), and
+ * the management units of that type, expired ones included, by type and ID.
+ * Legacy also opened this screen from other screens' Mgmt Unit fields to pick a
+ * unit; those fields are an autocomplete here, so rows are not clickable.
  *
  * <p>Layout and class names are the shared search-screen treatment in
  * `styles/_search.scss`; see TenureSearch for the pattern.
@@ -82,6 +88,27 @@ const ManagementUnitSearch: FC = () => {
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [types, setTypes] = useState<CodeOption[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    getMgmtUnitTypes()
+      .then((t) => {
+        if (!cancelled) setTypes(t);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          display({
+            kind: 'error',
+            title: 'Could not load the management unit types.',
+            timeout: 6000,
+          });
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [display]);
 
   useEffect(() => {
     if (error) {
@@ -101,7 +128,7 @@ const ManagementUnitSearch: FC = () => {
         const data = await searchManagementUnits({ ...criteria, page: nextPage, size: nextSize });
         setSearched({ ...criteria });
         setLastSearch({ criteria, page: data.page.number, size: data.page.size });
-        setRows(data.content.map((r) => ({ ...r, id: r.mgmtUnitTypeCode })));
+        setRows(data.content.map((r) => ({ ...r, id: `${r.mgmtUnitTypeCode}|${r.mgmtUnitId}` })));
         setTotalElements(data.page.totalElements);
         setPage(data.page.number);
         setPageSize(data.page.size);
@@ -153,7 +180,7 @@ const ManagementUnitSearch: FC = () => {
   }, [setForm, setLastSearch]);
 
   // Back on the page with a search from earlier in this tab: run it again (fresh
-  // results, same page). No code lists to wait for, so once on mount; a ref
+  // results, same page). The type list needn't be loaded first, so once on mount; a ref
   // rather than state, so StrictMode's second mount pass doesn't run it twice.
   const restored = useRef(false);
   useEffect(() => {
@@ -167,32 +194,21 @@ const ManagementUnitSearch: FC = () => {
   const hasResults = rows !== null && rows.length > 0;
 
   return (
-    <PageLayout
-      title="Management Unit Search"
-      subtitle="Find a management-unit type by code or description"
-    >
+    <PageLayout title="Management Unit Search" subtitle="Find the management units of a type">
       <Tile className="fsp-search__tile">
         <form className="fsp-search__form" onSubmit={onSubmit}>
           <div className="fsp-search__field-grid">
-            <TextInput
+            <Select
               id="mu-type"
-              labelText="Management unit type code"
-              placeholder="e.g. TS"
+              labelText="Management unit type"
               value={form.mgmtUnitTypeCode ?? ''}
-              onChange={(e) => set('mgmtUnitTypeCode', e.target.value)}
-              maxLength={1}
-              autoComplete="off"
-            />
-
-            <TextInput
-              id="mu-description"
-              labelText="Description"
-              placeholder="e.g. Timber Supply Area"
-              value={form.description ?? ''}
-              onChange={(e) => set('description', e.target.value)}
-              maxLength={120}
-              autoComplete="off"
-            />
+              onChange={(e) => set('mgmtUnitTypeCode', e.target.value || undefined)}
+            >
+              <SelectItem value="" text="All management unit types" />
+              {types.map((o) => (
+                <SelectItem key={o.code} value={o.code} text={o.description || o.code} />
+              ))}
+            </Select>
           </div>
 
           <div className="fsp-search__actions">
@@ -237,7 +253,7 @@ const ManagementUnitSearch: FC = () => {
                 <div className="fsp-search__results-header">
                   <span className="fsp-search__results-count">
                     {totalElements.toLocaleString()}{' '}
-                    {totalElements === 1 ? 'management unit type' : 'management unit types'} found
+                    {totalElements === 1 ? 'management unit' : 'management units'} found
                   </span>
                   {searched && <ExportCsvButton path={mgmtUnitSearchExportPath(searched)} />}
                 </div>
@@ -265,17 +281,11 @@ const ManagementUnitSearch: FC = () => {
                               <TableRow {...getRowProps({ row })} key={row.id}>
                                 {row.cells.map((cell) => {
                                   const value = cell.value as string | null | undefined;
-                                  if (
-                                    cell.info.header === 'effectiveDate' ||
-                                    cell.info.header === 'expiryDate'
-                                  ) {
-                                    return (
-                                      <TableCell key={cell.id} className="fsp-search__cell--nowrap">
-                                        {formatCellText(formatDate(value))}
-                                      </TableCell>
-                                    );
-                                  }
-                                  return (
+                                  return cell.info.header === 'expiryDate' ? (
+                                    <TableCell key={cell.id} className="fsp-search__cell--nowrap">
+                                      {formatCellText(formatDate(value))}
+                                    </TableCell>
+                                  ) : (
                                     <TableCell key={cell.id}>{formatCellText(value)}</TableCell>
                                   );
                                 })}

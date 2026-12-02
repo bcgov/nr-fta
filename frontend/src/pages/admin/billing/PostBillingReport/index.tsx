@@ -34,7 +34,8 @@ const PostBillingReport: FC = () => {
   const scope = useDistrictScope(districts);
   // A single administered district is preselected and locked, as legacy's protected Org Unit.
   const orgUnit = scope.locked?.code ?? chosen;
-  // Legacy defaulted District to the user's org unit when it was a district (Org Unit Maintenance).
+  // Legacy defaulted District to the user's org unit when it was a district
+  // (here: its FAM district scope).
   const defaultDistrict = useDefaultOrgUnitIn(scope.options, true);
   useEffect(() => {
     if (defaultDistrict) setChosen((c) => c || defaultDistrict);

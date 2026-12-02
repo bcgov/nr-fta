@@ -132,12 +132,6 @@ export const PAGES = {
     navId: 'admin-range-zone',
     section: 'Range',
   },
-  orgUnit: {
-    path: '/admin/org-unit',
-    heading: /Organization Unit Maintenance/i,
-    navId: 'admin-org-unit',
-    section: 'Administration',
-  },
   billingTenure: {
     path: '/admin/billing/tenure',
     heading: 'Tenure Billing Instructions',

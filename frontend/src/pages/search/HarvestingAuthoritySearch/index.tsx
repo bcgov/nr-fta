@@ -41,7 +41,7 @@ import {
   getHarvestAuthClientTypes,
   getHarvestAuthStatuses,
   getLicenceToCutCodes,
-  getOrgUnits,
+  getDistrictOrgUnits,
   getSalvageTypes,
   type CodeOption,
 } from '@/services/codeLists';
@@ -199,7 +199,8 @@ const HarvestingAuthoritySearch: FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   const [orgUnits, setOrgUnits] = useState<CodeOption[]>([]);
-  // Legacy defaulted District to the user's org unit when it was a district (Org Unit Maintenance).
+  // Legacy defaulted District to the user's org unit when it was a district
+  // (here: its FAM district scope).
   const startForm = useFormDistrictDefault(
     form,
     setForm,
@@ -219,7 +220,7 @@ const HarvestingAuthoritySearch: FC = () => {
   useEffect(() => {
     let cancelled = false;
     Promise.allSettled([
-      getOrgUnits(),
+      getDistrictOrgUnits(),
       getFileTypes(),
       getHarvestAuthStatuses(),
       getHarvestAuthClientTypes(),

@@ -35,7 +35,7 @@ import { useSessionState, type LastSearch } from '@/hooks/useSessionState';
 import { nextColumnSort, sortHeaderProps } from '@/lib/columnSort';
 import { safeErrorMessage } from '@/lib/errorMessage';
 import PageLayout from '@/pages/PageLayout';
-import { getBlockStatuses, getOrgUnits, type CodeOption } from '@/services/codeLists';
+import { getBlockStatuses, getDistrictOrgUnits, type CodeOption } from '@/services/codeLists';
 import { blockQuery } from '@/services/cutblock_detail';
 import {
   cutblockSearchExportPath,
@@ -110,14 +110,15 @@ const CutBlockSearch: FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   const [orgUnits, setOrgUnits] = useState<CodeOption[]>([]);
-  // Legacy started a new or cleared search at the user's default org unit (Org Unit Maintenance).
+  // Legacy started a new or cleared search at the user's default org unit
+  // (here: its FAM district scope).
   const startForm = useFormDistrictDefault(form, setForm, EMPTY_FORM, 'orgUnitNo', orgUnits);
   const [statuses, setStatuses] = useState<CodeOption[]>([]);
   const [codeListsLoading, setCodeListsLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
-    Promise.allSettled([getOrgUnits(), getBlockStatuses()]).then((settled) => {
+    Promise.allSettled([getDistrictOrgUnits(), getBlockStatuses()]).then((settled) => {
       if (cancelled) return;
       const [orgRes, statusRes] = settled;
       if (orgRes.status === 'fulfilled') setOrgUnits(orgRes.value);

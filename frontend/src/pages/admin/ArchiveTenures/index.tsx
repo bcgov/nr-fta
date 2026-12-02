@@ -93,7 +93,7 @@ const ArchiveTenures: FC = () => {
   }, []);
 
   // Legacy defaulted Region to a region user's org unit, and Region and District to a district
-  // user's region and org unit (Org Unit Maintenance).
+  // user's region and org unit (here: its FAM district scope).
   const userDefault = useDefaultOrgUnit();
   useEffect(() => {
     const no = userDefault?.orgUnitNo;

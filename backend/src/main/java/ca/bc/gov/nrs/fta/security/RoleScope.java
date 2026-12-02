@@ -5,6 +5,9 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * Decoding of the scope FAM encodes into a CSS role name.
@@ -149,6 +152,32 @@ public final class RoleScope {
   }
 
   /** Whether the user holds the base role with no scope at all. */
+  /** The prefix of this application's roles; other applications' roles ride the token too. */
+  private static final String FTA_ROLE_PREFIX = "FTA_";
+
+  /**
+   * The districts FAM scopes the user to across all their FTA roles, in code order — or empty
+   * (no Optional value) when any FTA role is unscoped, which means every district. A user
+   * whose FTA roles are all scoped by region or client only gets an empty list.
+   */
+  public static Optional<List<String>> scopedDistricts(Iterable<String> roleNames) {
+    Set<String> districts = new TreeSet<>();
+    for (String name : roleNames) {
+      if (name == null || isSidecar(name)) {
+        continue;
+      }
+      Parsed p = parse(name);
+      if (!p.baseRole().startsWith(FTA_ROLE_PREFIX)) {
+        continue;
+      }
+      if (p.scopes().isEmpty()) {
+        return Optional.empty();
+      }
+      districts.addAll(p.districts());
+    }
+    return Optional.of(List.copyOf(districts));
+  }
+
   public static boolean hasUnscoped(Iterable<String> roleNames, String baseRole) {
     for (String name : roleNames) {
       if (isSidecar(name)) {

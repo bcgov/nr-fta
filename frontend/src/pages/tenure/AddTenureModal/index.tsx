@@ -247,7 +247,8 @@ const AddTenureModal: FC<Props> = ({ open, onClose }) => {
     ['A', 'C'].includes(o.code),
   );
 
-  // FTA100's setDefaults, from the user's default org unit (Org Unit Maintenance): District is the
+  // FTA100's setDefaults, from the user's default org unit
+  // (here: its FAM district scope): District is the
   // user's org unit; Admin Org is too for A04, A44, A06, A11 and A18 files, and otherwise the
   // user's region when the user's org unit is a district. Only where the type's list has it.
   const userDefault = useDefaultOrgUnit();

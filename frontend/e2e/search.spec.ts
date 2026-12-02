@@ -53,7 +53,7 @@ const SEARCHES: { name: string; def: PageDef; criteria: (page: Page) => Promise<
   {
     name: 'management units',
     def: PAGES.managementUnitSearch,
-    criteria: (page) => page.locator('#mu-description').fill('Timber'),
+    criteria: (page) => chooseOption(page, '#mu-type', 'T'),
   },
   {
     name: 'private marks',
