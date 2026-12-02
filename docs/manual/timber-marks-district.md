@@ -34,12 +34,13 @@ read-only for you.
 2. Enter any of the criteria:
    - **District**, **Management unit**, **File ID**, **Cutting permit**,
      **Timber mark**, **File type**, **Mark status**, **Client**,
-     **Client type**, **Salvage type** and **Zone**.
+     **Client location**, **Client type**, **Salvage type** and **Zone**.
    - Under **Date ranges**: **Issue date from** / **to** and
      **Expiry date from** / **to**.
-   - Under **Private mark criteria**: **Certificate**, **Land district**,
-     **Primary ID**, **Primary detail**, **Amended date from** / **to**, and
-     **Only private marks**.
+   - **Certificate** and **Only private marks**.
+   - Under **Private mark criteria** (select the heading to expand it):
+     **Land district**, **Primary ID**, **Primary detail** and **Amended
+     date from** / **to**.
 3. Choose a **Sort by** order (**District**, **Client name** or
    **File type**).
 4. Select **Search**.
@@ -54,6 +55,8 @@ Things to know:
   and pick from the list; it lists clients with that text anywhere in their
   number or name. If you search without picking, every client whose name
   contains the text is matched.
+- **Client location** opens once you've picked a client and lists only that
+  client's locations. Leave it at **Any location** to match all of them.
 - **Salvage type** **All — has any salvage type** finds marks with any
   salvage type. **Any** doesn't filter on salvage at all.
 - **Amended date** finds marks whose amendment (for example a renewal) was
@@ -116,7 +119,9 @@ timber mark yet opens by its certificate.
    - **Initial Term**: 6 to 60 months; 60 by default.
    - **District**. Choosing it fills in the district's usual **Cascade**,
      which you can change.
-   - **Mark Holder**: pick the client and location from the list.
+   - **Mark Holder**: pick the client from the list, then its location in
+     **Mark Holder location**. A client with one location gets it
+     automatically.
    - **Geographic Location** and **LTO PID**.
    - **Management Unit**: Z (outside managed units) unless the land is in
      one.
@@ -184,7 +189,8 @@ Submit to Headquarters needs one. You can add and change clients while the
 application is in **PA**.
 
 1. Open the **Associated clients** tab and select **Add client**.
-2. Pick the **Client** and its location, and choose a **Client type**.
+2. Pick the **Client**, then its **Client location** (filled in for you
+   when the client has only one), and choose a **Client type**.
 3. Enter the dates the type needs:
    - **A - Licensee** and **B - Joint Venture/Partner**: **Start date**
      required; no end date.

@@ -1,9 +1,15 @@
-import { ComboBox, type ComboBoxProps } from '@carbon/react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { ComboBox, Select, SelectItem, type ComboBoxProps } from '@carbon/react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import { clientStatus } from '@/components/StatusTag/clientStatus';
 import StatusTag from '@/components/StatusTag/StatusTag';
-import { suggestClients, type ClientSearchResult } from '@/services/client_search';
+import {
+  getClientLocations,
+  suggestClients,
+  type ClientLocation,
+  type ClientSearchResult,
+} from '@/services/client_search';
 
 import './ClientComboBox.css';
 
@@ -18,25 +24,33 @@ const DEBOUNCE_MS = 350;
 type ClientOption = {
   id: string;
   clientNumber: string;
-  clientLocnCode: string;
   label: string;
   /** FOREST_CLIENT.CLIENT_STATUS_CODE; absent on a pin rebuilt from the criteria. */
   statusCode?: string;
 };
 
-const optionFrom = (c: ClientSearchResult): ClientOption => {
-  const name = c.clientName ?? '';
-  const place = c.city ?? c.clientLocnName ?? '';
-  return {
-    id: `${c.clientNumber}|${c.clientLocnCode}`,
-    clientNumber: c.clientNumber ?? '',
-    clientLocnCode: c.clientLocnCode ?? '',
-    label: `${c.clientNumber ?? ''} ${c.clientLocnCode ?? ''} — ${name}${
-      place ? ` (${place})` : ''
-    }`,
-    statusCode: c.clientStatusCode ?? undefined,
-  };
+const optionFrom = (c: ClientSearchResult): ClientOption => ({
+  id: c.clientNumber ?? '',
+  clientNumber: c.clientNumber ?? '',
+  label: `${c.clientNumber ?? ''} — ${c.clientName ?? ''}${
+    c.clientAcronym ? ` (${c.clientAcronym})` : ''
+  }`,
+  statusCode: c.clientStatusCode ?? undefined,
+});
+
+/** A location as the location field lists it: "00 — NAME, CITY", flagged when expired. */
+const locationLabel = (l: ClientLocation): string => {
+  const place = [l.clientLocnName, l.city].filter((v) => v && v.trim()).join(', ');
+  return `${l.clientLocnCode}${place ? ` — ${place}` : ''}${l.expired ? ' (expired)' : ''}`;
 };
+
+/**
+ * How the location field behaves:
+ * - `optional` (searches): blank is "Any location", so a client alone matches every location;
+ * - `required` (forms): a location must be chosen; a client with one location gets it;
+ * - `none`: no location field, for a form that links clients rather than locations.
+ */
+export type ClientLocationMode = 'optional' | 'required' | 'none';
 
 /** A suggestion in the open list: its label, then the client's status pill. */
 const OptionRow: FC<{ item: ClientOption }> = ({ item }) => {
@@ -50,7 +64,7 @@ const OptionRow: FC<{ item: ClientOption }> = ({ item }) => {
 };
 
 interface ClientComboBoxProps {
-  /** Unique per screen — several search screens render this field. */
+  /** Unique per screen — several search screens render this field. The location is `${id}-locn`. */
   id: string;
   /** Client number criterion, as held in the search form. */
   clientNumber?: string;
@@ -65,7 +79,18 @@ interface ClientComboBoxProps {
   titleText?: string;
   invalid?: boolean;
   invalidText?: string;
+  /** Disables both fields. */
   disabled?: boolean;
+  /** Disables the client only, leaving the location open — a client that may not change. */
+  clientDisabled?: boolean;
+  /** See {@link ClientLocationMode}; `optional` by default. */
+  location?: ClientLocationMode;
+  /** Overrides the "Client location" label. */
+  locationTitleText?: string;
+  locationInvalidText?: string;
+  /** Grid classes for the two cells, e.g. a search's wide cell for the client. */
+  clientClassName?: string;
+  locationClassName?: string;
   /**
    * The field sits in a dialog: the suggestions float over the page (Carbon's autoAlign,
    * fixed positioning) instead of opening inside the dialog's content, which would clip
@@ -75,13 +100,16 @@ interface ClientComboBoxProps {
 }
 
 /**
- * One field in place of the client number, location and name inputs.
+ * Two fields in place of the client number, location and name inputs: the client, then its
+ * location. The location is disabled until a client is picked and lists only that client's
+ * locations.
  *
- * Two ways to use it, because both are real:
+ * Two ways to use the client field, because both are real:
  *
  * <ul>
- *   <li>Pick a suggestion — that exact client and location become the criteria,
- *       and the name criterion is cleared so it cannot contradict them.</li>
+ *   <li>Pick a suggestion — that client becomes the criterion, and the name
+ *       criterion is cleared so it cannot contradict it. The location field then
+ *       narrows it to one location, or (in a search) leaves every location.</li>
  *   <li>Type and search without picking — the text becomes the client-name
  *       criterion, matched anywhere in the name. Searching every client whose
  *       name contains "canfor" stays possible.</li>
@@ -103,10 +131,23 @@ const ClientComboBox: FC<ClientComboBoxProps> = ({
   invalid,
   invalidText,
   disabled,
+  clientDisabled,
+  location = 'optional',
+  locationTitleText = 'Client location',
+  locationInvalidText,
+  clientClassName,
+  locationClassName,
   inDialog = false,
 }) => {
   const [options, setOptions] = useState<ClientOption[]>([]);
+  const [locations, setLocations] = useState<ClientLocation[]>([]);
+  // The client the loaded locations belong to; the list is stale while it differs.
+  const [locationsFor, setLocationsFor] = useState('');
   const [typed, setTyped] = useState('');
+  // Bumped to remount Carbon's ComboBox, the only way to empty its text from outside.
+  const [generation, setGeneration] = useState(0);
+  // The picked client's status, kept for when its suggestion list is gone.
+  const [picked, setPicked] = useState<{ clientNumber: string; statusCode?: string }>();
   // Guards against an earlier, slower response overwriting a later one.
   const latest = useRef(0);
   // The labels currently on offer. Carbon reports the label it writes into the
@@ -147,45 +188,92 @@ const ClientComboBox: FC<ClientComboBoxProps> = ({
     return () => clearTimeout(timer);
   }, [typed]);
 
+  // The picked client's locations. A newer pick wins over a slower, older response.
+  const latestLocations = useRef(0);
+  useEffect(() => {
+    if (!clientNumber || location === 'none') return;
+    const ticket = ++latestLocations.current;
+    getClientLocations(clientNumber)
+      .then((rows) => {
+        if (latestLocations.current !== ticket) return;
+        setLocations(rows);
+        setLocationsFor(clientNumber);
+      })
+      .catch(() => {
+        if (latestLocations.current !== ticket) return;
+        setLocations([]);
+        setLocationsFor(clientNumber);
+      });
+  }, [clientNumber, location]);
+
+  const loaded = !!clientNumber && locationsFor === clientNumber;
+  const clientLocations = useMemo(() => (loaded ? locations : []), [loaded, locations]);
+
+  // A form's only location needs no choosing: a client with one location gets it.
+  useEffect(() => {
+    if (
+      location === 'required' &&
+      loaded &&
+      !clientLocnCode &&
+      clientLocations.length === 1 &&
+      clientNumber
+    ) {
+      onChange({
+        clientNumber,
+        clientLocnCode: clientLocations[0].clientLocnCode,
+        clientName: clientName ?? '',
+      });
+    }
+  }, [location, loaded, clientLocnCode, clientLocations, clientNumber, clientName, onChange]);
+
   // A pinned client shows as a selection; otherwise the field carries the name
   // criterion as plain text. Derived from the criteria, so the screen's "Clear
   // all" empties the field without this component tracking it.
   const selectedItem = useMemo(() => {
     if (!clientNumber) return null;
     return (
-      options.find(
-        (o) => o.clientNumber === clientNumber && o.clientLocnCode === (clientLocnCode ?? ''),
-      ) ?? {
-        id: `${clientNumber}|${clientLocnCode ?? ''}`,
+      options.find((o) => o.clientNumber === clientNumber) ?? {
+        id: clientNumber,
         clientNumber,
-        clientLocnCode: clientLocnCode ?? '',
         // A pick clears the name, so a name alongside a pinned client is one a
         // form preset (updating a row) and is worth showing.
-        label: `${`${clientNumber} ${clientLocnCode ?? ''}`.trim()}${
-          clientName ? ` — ${clientName}` : ''
-        }`,
+        label: `${clientNumber}${clientName ? ` — ${clientName}` : ''}`,
       }
     );
-  }, [options, clientNumber, clientLocnCode, clientName]);
+  }, [options, clientNumber, clientName]);
 
   // Carbon owns the input's text (its ComboBox takes no value prop), so the box
-  // cannot be emptied by passing empty criteria in. Remounting it does empty it.
-  // The key flips only when the criteria are cleared from outside while this
-  // field still holds text — a screen's "Clear all". A user deleting the text
-  // themselves clears `typed` in the same render, so the key does not flip and
-  // their focus is left alone.
-  const clearedFromOutside = !clientNumber && !clientName && typed !== '';
+  // cannot be emptied by passing empty criteria in; remounting it does. That is
+  // done once, here, when the criteria are emptied from outside while this field
+  // still holds text — a screen's "Clear all". The field's own clear button and
+  // the user deleting their text reset `typed` in the same event, so they never
+  // land here. (The key used to flip back on the next keystroke, remounting a
+  // second time: the field lost focus and that first character.)
+  if (!clientNumber && !clientName && typed !== '') {
+    setTyped('');
+    setGeneration((g) => g + 1);
+  }
 
-  return (
+  // The picked client's status pill sits inside the field, beside its clear button.
+  const statusCode =
+    selectedItem?.statusCode ??
+    (picked && picked.clientNumber === clientNumber ? picked.statusCode : undefined);
+  const status = clientNumber ? clientStatus(statusCode) : undefined;
+  const [field, setField] = useState<Element | null>(null);
+  useLayoutEffect(() => {
+    setField(document.getElementById(id)?.closest('.cds--list-box') ?? null);
+  }, [id, generation]);
+
+  const combo = (
     <ComboBox
-      key={clearedFromOutside ? 'cleared' : 'live'}
+      key={generation}
       id={id}
       titleText={titleText}
       placeholder="Client number or name"
       helperText={helperText}
       invalid={invalid}
       invalidText={invalidText}
-      disabled={disabled}
+      disabled={disabled || clientDisabled}
       autoAlign={inDialog}
       className={inDialog ? 'client-combo--floating' : undefined}
       items={options}
@@ -220,14 +308,77 @@ const ClientComboBox: FC<ClientComboBoxProps> = ({
         // Typing after a pick releases it: the text is a name search again.
         onChange({ clientNumber: '', clientLocnCode: '', clientName: text });
       }}
-      onChange={({ selectedItem: picked }) =>
+      onChange={({ selectedItem: item }) => {
+        // The clear button: the text goes with the pick, without a remount.
+        if (!item) setTyped('');
+        setPicked(
+          item ? { clientNumber: item.clientNumber, statusCode: item.statusCode } : undefined,
+        );
         onChange({
-          clientNumber: picked?.clientNumber ?? '',
-          clientLocnCode: picked?.clientLocnCode ?? '',
+          clientNumber: item?.clientNumber ?? '',
+          // A new client's locations are not the old one's.
+          clientLocnCode: item?.clientNumber === clientNumber ? (clientLocnCode ?? '') : '',
           clientName: '',
-        })
-      }
+        });
+      }}
     />
+  );
+  const pill =
+    status && field
+      ? createPortal(
+          <span className="client-combo__status">
+            <StatusTag status={status.label} variant={status.variant} />
+          </span>,
+          field,
+        )
+      : null;
+
+  if (location === 'none') {
+    return (
+      <div className={clientClassName}>
+        {combo}
+        {pill}
+      </div>
+    );
+  }
+
+  // A preset location (a row being edited, a restored search) shows before, or even without,
+  // the list that holds it.
+  const current = clientLocnCode ?? '';
+  const listed = clientLocations.some((l) => l.clientLocnCode === current);
+  const blankText =
+    location === 'optional' ? 'Any location' : clientNumber ? 'Choose a location' : '';
+
+  return (
+    <>
+      <div className={clientClassName}>
+        {combo}
+        {pill}
+      </div>
+      <div className={locationClassName}>
+        <Select
+          id={`${id}-locn`}
+          labelText={locationTitleText}
+          value={current}
+          disabled={disabled || !clientNumber}
+          invalid={!!locationInvalidText}
+          invalidText={locationInvalidText}
+          onChange={(e) =>
+            onChange({
+              clientNumber: clientNumber ?? '',
+              clientLocnCode: e.target.value,
+              clientName: clientName ?? '',
+            })
+          }
+        >
+          {(location === 'optional' || !current) && <SelectItem value="" text={blankText} />}
+          {current && !listed && <SelectItem value={current} text={current} />}
+          {clientLocations.map((l) => (
+            <SelectItem key={l.clientLocnCode} value={l.clientLocnCode} text={locationLabel(l)} />
+          ))}
+        </Select>
+      </div>
+    </>
   );
 };
 

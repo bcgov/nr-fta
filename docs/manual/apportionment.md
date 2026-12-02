@@ -266,11 +266,12 @@ To delete one, select **Delete relationship** (the red bin icon) under
    report's code and name.
 2. Select a report's row to open it. One report is open at a time.
 3. Enter the inputs it asks for: a **Report date**, a **Management unit**
-   (APTR011 lists only TSAs) or a **Region**. A report with no inputs says
-   so.
+   (APTR011 lists only the TSAs active on the report date) or a **Region**.
+   A report with no inputs says so.
 4. Select **Generate PDF**. The report downloads as a PDF.
 
-To run APTR011 for every TSA at once, enter the **Report date** and select
+To run APTR011 for every TSA active on the report date at once, enter the
+**Report date** and select
 **Generate PDFs for all MUs**. APTR012 and APTR013 have **Generate PDFs for
 all regions** instead. A zip file downloads with one PDF for each TSA or
 region, named as a single report is. The management unit or region you chose

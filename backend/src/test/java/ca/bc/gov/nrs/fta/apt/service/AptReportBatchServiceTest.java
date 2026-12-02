@@ -38,8 +38,13 @@ class AptReportBatchServiceTest {
   private static final LocalDate DAY = LocalDate.of(2026, 3, 31);
 
   private static AptManagementUnitDto unit(long id, String name) {
-    return new AptManagementUnitDto(id, name, null, null, null, null, null, null, null, null,
-        null, null, null, null, null, null);
+    return unit(id, name, "ACT", null);
+  }
+
+  private static AptManagementUnitDto unit(
+      long id, String name, String status, LocalDate statusEffective) {
+    return new AptManagementUnitDto(id, name, null, null, null, null, status, statusEffective,
+        null, null, null, null, null, null, null, null);
   }
 
   @Test
@@ -59,6 +64,26 @@ class AptReportBatchServiceTest {
 
     assertThat(items).extracting(Item::name).containsExactly("Arrow TSA", "Kamloops TSA");
     assertThat(items.get(0).params()).isEqualTo(new AptReportParams(DAY, 1L, null));
+  }
+
+  @Test
+  void aptr011SkipsTsasInactiveOnTheReportDate() {
+    List<Item> items = AptReportBatchService.tsaItems(List.of(
+        unit(1, "Arrow TSA"),
+        unit(2, "Old TSA", "CAN", DAY.minusYears(1)),
+        // Cancelled only after the report date: still active on it, as the report counts it.
+        unit(3, "Closing TSA", "CAN", DAY.plusDays(1)),
+        unit(4, "Same Day TSA", "CAN", DAY)), DAY);
+
+    assertThat(items).extracting(Item::name).containsExactly("Arrow TSA", "Closing TSA");
+  }
+
+  @Test
+  void anActiveTsaIsNotHiddenBehindAnInactiveOneOfTheSameName() {
+    List<Item> items = AptReportBatchService.tsaItems(List.of(
+        unit(1, "Arrow TSA", "CAN", DAY.minusYears(1)), unit(7, "Arrow TSA")), DAY);
+
+    assertThat(items).extracting(i -> i.params().managementUnitId()).containsExactly(7L);
   }
 
   @Test

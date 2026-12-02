@@ -9,7 +9,7 @@ import {
   SelectItem,
   Stack,
 } from '@carbon/react';
-import { useCallback, useState, type FC } from 'react';
+import { useCallback, useMemo, useState, type FC } from 'react';
 
 import BusyIcon from '@/components/BusyIcon';
 import { useApiResource } from '@/hooks/useApiResource';
@@ -36,6 +36,15 @@ function uniqueByName(units: AptManagementUnit[]): AptManagementUnit[] {
 /** APT2's APTR011 list: only the TSAs, i.e. the units whose name includes "TSA". */
 const tsaOnly = (units: AptManagementUnit[]) =>
   units.filter((u) => u.mgmtUnitName?.includes('TSA'));
+
+/**
+ * Whether a unit is active on the report date, by the reports' own test (and the batch's):
+ * status ACT, or a status such as CAN that only takes effect after the date. A report for an
+ * inactive unit comes back empty.
+ */
+const activeOn = (u: AptManagementUnit, date: string) =>
+  u.mgmtUnitStatusSt === 'ACT' ||
+  (!!u.statusEffectiveDate && !!date && u.statusEffectiveDate > date);
 
 const muLabel = (u: AptManagementUnit | null | undefined) =>
   u ? (u.mgmtUnitName ?? `Unit ${u.id}`) : '';
@@ -81,9 +90,7 @@ const ReportForm: FC<Props> = ({ report, running, busy, onRun, csv, batch }) => 
   const muFetch = useCallback(
     () =>
       needsMu
-        ? searchAptManagementUnits()
-            .then(uniqueByName)
-            .then((list) => (tsaUnitsOnly ? tsaOnly(list) : list))
+        ? searchAptManagementUnits().then((list) => (tsaUnitsOnly ? tsaOnly(list) : list))
         : none<AptManagementUnit>(),
     [needsMu, tsaUnitsOnly],
   );
@@ -100,6 +107,20 @@ const ReportForm: FC<Props> = ({ report, running, busy, onRun, csv, batch }) => 
   const [orgUnit, setOrgUnit] = useState('');
   const [errors, setErrors] = useState<Errors>({});
 
+  // APTR011 lists only the TSAs active on the report date, so it follows the date; a unit
+  // picked for one date and inactive on another is dropped. One entry per name, after that
+  // filter, so an active unit is never hidden behind an inactive one of the same name.
+  const unitList = useMemo(
+    () =>
+      uniqueByName(
+        tsaUnitsOnly
+          ? (units.data ?? []).filter((u) => activeOn(u, reportDate))
+          : (units.data ?? []),
+      ),
+    [units.data, tsaUnitsOnly, reportDate],
+  );
+  const chosenUnit = unit && unitList.some((u) => u.id === unit.id) ? unit : null;
+
   const regionList = regions.data ?? [];
   const chosenOrg = orgUnit || (regionList[0] ? String(regionList[0].orgUnitNo) : '');
 
@@ -109,7 +130,7 @@ const ReportForm: FC<Props> = ({ report, running, busy, onRun, csv, batch }) => 
   const submit = async () => {
     const found: Errors = {};
     if (needs('date') && !reportDate) found.date = 'Enter the report date.';
-    if (needsMu && !unit) found.managementUnit = 'Choose a management unit.';
+    if (needsMu && !chosenUnit) found.managementUnit = 'Choose a management unit.';
     if (needsOrg && !chosenOrg) found.orgUnit = 'Choose a region.';
     if (Object.keys(found).length > 0) {
       setErrors(found);
@@ -119,10 +140,10 @@ const ReportForm: FC<Props> = ({ report, running, busy, onRun, csv, batch }) => 
     await onRun(
       {
         reportDate: needs('date') ? reportDate : undefined,
-        managementUnitId: needsMu ? unit?.id : undefined,
+        managementUnitId: needsMu ? chosenUnit?.id : undefined,
         orgUnitNo: needsOrg ? Number(chosenOrg) : undefined,
       },
-      needsMu ? (unit?.mgmtUnitName ?? undefined) : region ? regionLabel(region) : undefined,
+      needsMu ? (chosenUnit?.mgmtUnitName ?? undefined) : region ? regionLabel(region) : undefined,
     );
   };
 
@@ -159,9 +180,9 @@ const ReportForm: FC<Props> = ({ report, running, busy, onRun, csv, batch }) => 
                 id="apt-report-mu"
                 titleText="Management unit"
                 placeholder={units.loading ? 'Loading…' : 'Choose a management unit'}
-                items={units.data ?? []}
+                items={unitList}
                 itemToString={muLabel}
-                selectedItem={unit}
+                selectedItem={chosenUnit}
                 disabled={running || units.loading}
                 invalid={!!errors.managementUnit}
                 invalidText={errors.managementUnit}

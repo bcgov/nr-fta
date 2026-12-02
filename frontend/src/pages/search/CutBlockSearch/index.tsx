@@ -307,15 +307,14 @@ const CutBlockSearch: FC = () => {
               autoComplete="off"
             />
 
-            <div className="fsp-search__wide-cell">
-              <ClientComboBox
-                id="cb-client"
-                clientNumber={form.clientNumber}
-                clientLocnCode={form.clientLocnCode}
-                clientName={form.clientName}
-                onChange={(next) => setForm((prev) => ({ ...prev, ...next }))}
-              />
-            </div>
+            <ClientComboBox
+              clientClassName="fsp-search__wide-cell"
+              id="cb-client"
+              clientNumber={form.clientNumber}
+              clientLocnCode={form.clientLocnCode}
+              clientName={form.clientName}
+              onChange={(next) => setForm((prev) => ({ ...prev, ...next }))}
+            />
 
             <Select
               id="cb-status"

@@ -137,6 +137,65 @@
   clear: both;
 }
 
+// A checkbox beside a field: sits level with the field's input rather than its label.
+.fsp-search__field-grid .fsp-search__check-cell {
+  align-self: end;
+  padding-block-end: 0.6875rem;
+}
+
+// A folded group of criteria (e.g. TimberMarkSearch's private mark fields): spans the grid,
+// and its fields use the full width instead of Carbon's narrower accordion content.
+.fsp-search__field-grid .fsp-search__collapsible {
+  grid-column: 1 / -1;
+  min-inline-size: 0;
+  margin-block: 0.5rem;
+}
+
+// Called out as a grey panel, as the boxed sections are: a layer-01 surface with a subtle
+// border, its fields swapped to layer-02 (white) so they still read against the grey.
+.fsp-search__collapsible.cds--accordion {
+  --cds-layer: var(--cds-layer-01);
+  --cds-field: var(--cds-field-02);
+  --cds-field-hover: var(--cds-field-hover-02);
+  --cds-border-subtle: var(--cds-border-subtle-02);
+  border: 1px solid var(--cds-border-subtle-01);
+  background-color: var(--cds-layer-01);
+}
+
+// The panel's own border replaces the item's top and bottom rules.
+.fsp-search__collapsible .cds--accordion__item,
+.fsp-search__collapsible .cds--accordion__item:last-child {
+  border: 0;
+}
+
+// The heading reads as a section heading — the same type as the boxed sections' legends — not
+// a row label.
+.fsp-search__collapsible .cds--accordion__heading {
+  min-block-size: 3rem;
+  padding-inline: 1rem;
+}
+
+.fsp-search__collapsible .cds--accordion__title {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.375rem;
+  color: var(--cds-text-primary);
+}
+
+.fsp-search__collapsible .cds--accordion__arrow {
+  fill: var(--cds-icon-primary);
+}
+
+// Open: the fields inset to the panel's padding.
+.fsp-search__collapsible.cds--accordion .cds--accordion__content {
+  margin-inline-start: 0;
+  padding-inline: 1rem;
+}
+
+.fsp-search__collapsible .cds--accordion__item--active .cds--accordion__wrapper {
+  padding-block: 1rem 1.25rem;
+}
+
 // A cell that spans the whole grid — the sort-by radio row, and anywhere else a
 // control needs the full width.
 .fsp-search__field-grid .fsp-search__sort-cell,

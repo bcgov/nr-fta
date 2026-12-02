@@ -25,3 +25,24 @@
 .client-combo--floating .cds--list-box__menu {
   z-index: 9100;
 }
+
+/*
+ * The picked client's status pill, placed inside the field just left of its clear button. The
+ * input keeps room for it so a long name truncates before the pill instead of under it.
+ */
+.cds--list-box:has(> .client-combo__status) {
+  position: relative;
+}
+
+.client-combo__status {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 50%;
+  inset-inline-end: 4.5rem;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.cds--list-box:has(> .client-combo__status) input {
+  padding-inline-end: 11rem;
+}

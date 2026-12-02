@@ -76,6 +76,8 @@ const validate = (f: Form, hasMainLicensee: boolean): Errors => {
   const e: Errors = {};
   if (!f.clientNumber) {
     e.clientName = f.clientName ? 'Pick a client from the list.' : 'Client is required.';
+  } else if (!f.clientLocnCode) {
+    e.clientLocnCode = 'Client location is required.';
   }
   if (!f.fileClientType) e.fileClientType = 'Client type is required.';
   else {
@@ -413,13 +415,15 @@ const ClientsPanel: FC<Props> = ({ id, byCertificate, rows, canAdd, canUpdate, o
             helperText={
               lockedLicensee
                 ? 'A Main or Previous Licensee keeps its client.'
-                : 'Pick the client and location.'
+                : 'Pick the client, then its location.'
             }
+            location="required"
             clientNumber={form.clientNumber}
             clientLocnCode={form.clientLocnCode}
             clientName={form.clientName}
             invalid={!!errors.clientName}
             invalidText={errors.clientName}
+            locationInvalidText={errors.clientLocnCode}
             disabled={saving || lockedLicensee}
             onChange={({ clientNumber, clientLocnCode, clientName }) => {
               set('clientNumber', clientNumber);

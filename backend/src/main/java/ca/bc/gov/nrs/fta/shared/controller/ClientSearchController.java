@@ -1,11 +1,13 @@
 package ca.bc.gov.nrs.fta.shared.controller;
 
 import ca.bc.gov.nrs.fta.shared.csv.CsvExport;
+import ca.bc.gov.nrs.fta.shared.dto.ClientLocationDto;
 import ca.bc.gov.nrs.fta.shared.dto.ClientSearchDto;
 import ca.bc.gov.nrs.fta.shared.dto.PagedResponse;
 import ca.bc.gov.nrs.fta.shared.service.ClientSearchService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -54,8 +56,8 @@ public class ClientSearchController {
   private static final int SUGGEST_LIMIT = 20;
 
   /**
-   * Type-ahead for the search screens' single client field: the clients and
-   * locations matching what the user has typed so far.
+   * Type-ahead for the client fields: the clients (one row each) matching what the
+   * user has typed so far.
    *
    * <p>Separate from the paged search because it answers a different question —
    * one typed value, a short list, no total — and because the browser calls it
@@ -64,6 +66,12 @@ public class ClientSearchController {
   @GetMapping("/suggest")
   public ResponseEntity<List<ClientSearchDto>> suggest(@RequestParam(required = false) String q) {
     return ResponseEntity.ok(clientSearchService.suggest(q, SUGGEST_LIMIT));
+  }
+
+  /** The picked client's locations, for the location field beside the client field. */
+  @GetMapping("/{clientNumber}/locations")
+  public ResponseEntity<List<ClientLocationDto>> locations(@PathVariable String clientNumber) {
+    return ResponseEntity.ok(clientSearchService.locations(clientNumber));
   }
 
   /**

@@ -93,6 +93,7 @@ const validate = (f: Form): Errors => {
     e.clientName = blank(f.clientName)
       ? 'Mark Holder is required.'
       : 'Pick a client from the list.';
+  else if (blank(f.clientLocnCode)) e.clientLocnCode = 'Mark Holder location is required.';
   if (blank(f.permitBlockLocn)) e.permitBlockLocn = 'Geographic Location is required.';
   if (blank(f.permitBlockArea)) e.permitBlockArea = 'Area is required.';
   else if (!/^\d{1,4}(\.\d)?$/.test(f.permitBlockArea.trim()))
@@ -338,25 +339,27 @@ const NewMarkApplicationModal: FC<Props> = ({ open, onClose }) => {
         })}
         {select('cascadeSplitCode', 'Cascade', cascades)}
 
-        <div className="new-mark__full">
-          <ClientComboBox
-            id="new-mark-client"
-            inDialog
-            titleText="Mark Holder"
-            helperText="Pick the client and location."
-            clientNumber={form.clientNumber}
-            clientLocnCode={form.clientLocnCode}
-            clientName={form.clientName}
-            invalid={!!errors.clientName}
-            invalidText={errors.clientName}
-            disabled={saving}
-            onChange={({ clientNumber, clientLocnCode, clientName }) => {
-              set('clientNumber', clientNumber);
-              set('clientLocnCode', clientLocnCode);
-              set('clientName', clientName);
-            }}
-          />
-        </div>
+        <ClientComboBox
+          id="new-mark-client"
+          clientClassName="new-mark__full"
+          inDialog
+          titleText="Mark Holder"
+          helperText="Pick the client, then its location."
+          location="required"
+          locationTitleText="Mark Holder location"
+          clientNumber={form.clientNumber}
+          clientLocnCode={form.clientLocnCode}
+          clientName={form.clientName}
+          invalid={!!errors.clientName}
+          invalidText={errors.clientName}
+          locationInvalidText={errors.clientLocnCode}
+          disabled={saving}
+          onChange={({ clientNumber, clientLocnCode, clientName }) => {
+            set('clientNumber', clientNumber);
+            set('clientLocnCode', clientLocnCode);
+            set('clientName', clientName);
+          }}
+        />
 
         {text('permitBlockLocn', 'Geographic Location', MAX.permitBlockLocn)}
         {text('bcaaFolioNumber', 'LTO PID', MAX.bcaaFolioNumber)}

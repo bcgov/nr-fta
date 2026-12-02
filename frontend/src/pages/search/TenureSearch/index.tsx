@@ -407,15 +407,14 @@ const TenureSearch: FC = () => {
               {codeItems(fileStatuses)}
             </Select>
 
-            <div className="fsp-search__wide-cell">
-              <ClientComboBox
-                id="ts-client"
-                clientNumber={form.clientNumber}
-                clientLocnCode={form.clientLocnCode}
-                clientName={form.clientName}
-                onChange={(next) => setForm((prev) => ({ ...prev, ...next }))}
-              />
-            </div>
+            <ClientComboBox
+              clientClassName="fsp-search__wide-cell"
+              id="ts-client"
+              clientNumber={form.clientNumber}
+              clientLocnCode={form.clientLocnCode}
+              clientName={form.clientName}
+              onChange={(next) => setForm((prev) => ({ ...prev, ...next }))}
+            />
 
             <Select
               id="ts-client-type"

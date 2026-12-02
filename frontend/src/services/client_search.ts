@@ -57,3 +57,17 @@ export function clientSearchExportPath(params: ClientSearchParams): string {
 export function suggestClients(query: string): Promise<ClientSearchResult[]> {
   return apiGet<ClientSearchResult[]>(`/api/fta/clients/suggest${toQuery({ q: query })}`);
 }
+
+/** Mirrors the backend ClientLocationDto: one CLIENT_LOCATION row. */
+export interface ClientLocation {
+  clientLocnCode: string;
+  clientLocnName: string | null;
+  city: string | null;
+  /** LOCN_EXPIRED_IND = 'Y'. */
+  expired: boolean;
+}
+
+/** GET /api/fta/clients/{clientNumber}/locations — the picked client's locations. */
+export function getClientLocations(clientNumber: string): Promise<ClientLocation[]> {
+  return apiGet<ClientLocation[]>(`/api/fta/clients/${encodeURIComponent(clientNumber)}/locations`);
+}

@@ -100,6 +100,9 @@ class AptAuthorizationRulesTest {
     "GET, /api/fta/clients/suggest, " + APT_VIEWER + ", 403",
     "GET, /api/fta/clients/suggest, " + TIMBER_MARK + ", 404",
     "GET, /api/fta/clients/suggest, " + VIEWER + ", 404",
+    // A client's locations: not APT's, as relationships link clients, not locations.
+    "GET, /api/fta/clients/00012345/locations, " + APT + ", 403",
+    "GET, /api/fta/clients/00012345/locations, " + VIEWER + ", 404",
     // Display names for the user ids APT shows.
     "POST, /api/fta/users/resolve, " + APT + ", 404",
     "POST, /api/fta/users/resolve, " + APT_VIEWER + ", 404",
