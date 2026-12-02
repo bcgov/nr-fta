@@ -142,12 +142,7 @@ test.describe('the menu', () => {
         for (const id of RANGE_ADMIN_ENTRIES) {
           await expect(page.getByTestId(`side-nav-link-${id}`)).toBeVisible();
         }
-        for (const id of [
-          'admin-audit',
-          'admin-rents-fees',
-          'admin-mark-transfer',
-          'admin-org-unit',
-        ]) {
+        for (const id of ['admin-audit', 'admin-rents-fees', 'admin-mark-transfer']) {
           await expect(page.getByTestId(`side-nav-link-${id}`)).toHaveCount(0);
         }
       }
@@ -258,7 +253,6 @@ test.describe('the route guard', () => {
     range?: 'all' | 'senior';
   }[] = [
     { path: '/admin/audit', deniedTo: [...WIDE_READ_ROLES, ...MARK_ROLES] },
-    { path: '/admin/org-unit', deniedTo: [...WIDE_READ_ROLES, ...MARK_ROLES] },
     {
       path: '/admin/rates-fees',
       deniedTo: [...WIDE_READ_ROLES, ...MARK_ROLES],

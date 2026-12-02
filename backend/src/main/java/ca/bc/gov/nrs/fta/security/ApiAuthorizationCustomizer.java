@@ -446,7 +446,7 @@ public class ApiAuthorizationCustomizer implements
             "/api/fta/marks",              // Application/Amendment List
             "/api/fta/marks/*",            // private mark detail
             "/api/fta/marks/*/snapshot",   // its point-in-time PDF
-            "/api/fta/org-unit-default")   // the user's default org unit (SIL99), for search defaults
+            "/api/fta/org-unit-default")   // the default district (FAM scope), for search defaults
         .hasAnyAuthority(
             RoleConstants.ADMIN_AUTHORITY,
             RoleConstants.VIEWER_AUTHORITY,

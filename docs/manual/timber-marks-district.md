@@ -229,6 +229,10 @@ Printing also moves the mark on:
 - an issued mark not yet printed (**HN**) becomes **HI - Issued**;
 - an approved amendment (**HN**) becomes **HI**.
 
+A pending amendment (**PI**) isn't issued by printing. The page says
+"The amendment was not issued." Ask Headquarters to approve it (**HN**), then
+print again.
+
 ### Take a snapshot
 
 Select **Snapshot** on the **Mark application** tab. A PDF of everything on

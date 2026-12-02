@@ -15,8 +15,9 @@ import java.util.Set;
  * <p>Org levels: legacy's ownership checks (district / region / BCTS org of the user against
  * the file's) are not applied — this app has no org units, and every FTA_ADMIN gets
  * Headquarters' rules, which keeps only {@code FTA_FILE_LEVEL_AUTHORITY}'s FILE authority for
- * Headquarters on the file type ({@code FTA_FILE_CP_AUTHORITY}). Payment Method is open only to
- * legacy's super user, which this app does not have, so it is always read-only.
+ * Headquarters on the file type ({@code FTA_FILE_CP_AUTHORITY}). Payment Method was open only to
+ * legacy's super user; here every editor (an Administrator) has that override, so it opens
+ * with the record.
  *
  * @param editable             whether the record can be saved at all
  * @param reason               why not, when {@code editable} is false

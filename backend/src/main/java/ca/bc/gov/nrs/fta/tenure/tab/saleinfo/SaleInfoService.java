@@ -228,6 +228,7 @@ public class SaleInfoService {
       UPDATE the.harvest_sale
          SET sale_method_code = :saleMethod,
              sale_type_cd = :saleType,
+             payment_method_cd = :payment,
              planned_sale_date = :plannedSaleDate,
              salvage_ind = :salvage,
              minor_facility_ind = :minorFacility,
@@ -304,7 +305,9 @@ public class SaleInfoService {
       "sale-info-sale-methods", new String[] {"sale_method_code", "the.sale_method_code"},
       "sale-info-sale-types", new String[] {"sale_type_code", "the.sale_type_code"},
       "sale-info-deposit-types", new String[] {"deposit_type_code", "the.deposit_type_code"},
-      "sale-info-bcts-categories", new String[] {"sb_category_code", "the.sb_category_code"});
+      "sale-info-bcts-categories", new String[] {"sb_category_code", "the.sb_category_code"},
+      "sale-info-payment-methods",
+      new String[] {"payment_method_code", "the.payment_method_code"});
 
   /** Annual rent: types billed on the current Schedule B AAC (GET_ANNUAL_RENT). */
   private static final Set<String> RENT_ON_AAC =
@@ -361,6 +364,8 @@ public class SaleInfoService {
           cur.plannedSbCatCode());
       codeCheck(e, "sale-info-bcts-categories", "Sold BCTS Cat.", v.soldSbCatCode(),
           cur.soldSbCatCode());
+      codeCheck(e, "sale-info-payment-methods", "Payment Method Code", v.paymentMethodCode(),
+          cur.paymentMethodCode());
       if ("Y".equals(v.adminAreaInd()) && v.adminAreaFile() != null) {
         adminAreaFileCheck(e, v.adminAreaFile());
       }
@@ -374,7 +379,7 @@ public class SaleInfoService {
         .addValue("forestFileId", fileId)
         .addValue("saleMethod", v.saleMethodCode())
         .addValue("saleType", v.saleTypeCode())
-        .addValue("payment", cur.paymentMethodCode())
+        .addValue("payment", v.paymentMethodCode())
         .addValue("plannedSaleDate", v.plannedSaleDate(), Types.DATE)
         .addValue("salvage", r.salvageInd() == null ? "N" : r.salvageInd())
         .addValue("adminArea", v.adminAreaInd() == null ? "N" : v.adminAreaInd())
@@ -654,7 +659,21 @@ public class SaleInfoService {
         q.otherDepositAmt(),
         q.hsRevisionCount(),
         q.tdRevisionCount(),
-        q.auRevisionCount());
+        q.auRevisionCount(),
+        paymentMethod(q.paymentMethodCode(), cur.paymentMethodCode()));
+  }
+
+  /**
+   * The Payment Method to store. Legacy left it to its super user; here every editor (an
+   * Administrator) has that override. A blank keeps the stored value, or is A on a record
+   * that has none (Fta940SaleInfoForm defaulted a blank to A on save).
+   */
+  static String paymentMethod(String requested, String stored) {
+    String code = code(requested);
+    if (code != null) {
+      return code;
+    }
+    return stored != null ? stored : "A";
   }
 
   /**

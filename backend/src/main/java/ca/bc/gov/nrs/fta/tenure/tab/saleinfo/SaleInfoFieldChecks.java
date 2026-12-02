@@ -41,7 +41,8 @@ public final class SaleInfoFieldChecks {
    * @param status   the file status
    * @param purpose  the licence-to-cut purpose: B07's {@code LICENCE_TO_CUT_CD}, or SS for an
    *                 A18 with a small scale salvage permit; null otherwise
-   * @param payment  the stored payment method (read-only here)
+   * @param payment  the stored payment method; a change in the same save applies to these
+   *                 checks and the rules from the next load
    * @param adding   whether the record does not exist yet (legacy ADD, not CHANGE)
    */
   public static Result check(

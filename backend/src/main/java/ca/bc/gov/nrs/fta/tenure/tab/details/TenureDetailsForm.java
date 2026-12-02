@@ -230,11 +230,6 @@ final class TenureDetailsForm {
     return typeIn("B05", "B06", "B07") && status().startsWith("P");
   }
 
-  /** isPIandBlank: an existing file's payment method opens unless its id starts with D. */
-  boolean paymentMethodOpen() {
-    return !get("p_forest_file_id").startsWith("D");
-  }
-
   boolean showMarkAdditional() {
     return "B01".equals(type()) && is("p_mark_issued_ind", "Y");
   }
@@ -384,7 +379,10 @@ final class TenureDetailsForm {
       if (yes("p_show_bcts_ind")) {
         f.add("p_bcts_fund_ind");
         f.add("p_bcts_org_unit");
-        if (yes("p_show_payment_ind") && paymentMethodOpen()) {
+        // Legacy's isPIandBlank closed it on an existing file whose id starts with D; its super
+        // user (FtaSuperUser) had it open on every file. Only Administrators edit this tab, and
+        // they have that override, so it is open whenever shown.
+        if (yes("p_show_payment_ind")) {
           f.add("p_payment_method_cd");
         }
       }

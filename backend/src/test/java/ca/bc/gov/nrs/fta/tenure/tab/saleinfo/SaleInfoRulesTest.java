@@ -30,7 +30,7 @@ class SaleInfoRulesTest {
   private static SaleInfoUpdateRequest base() {
     return new SaleInfoUpdateRequest(
         null, null, "N", "N", "N", null, null, null, null, null, null, 0, null, null, null,
-        null, null, null, null, null, 1L, 1L, null);
+        null, null, null, null, null, 1L, 1L, null, null);
   }
 
   private static SaleInfoUpdateRequest with(
@@ -41,7 +41,7 @@ class SaleInfoRulesTest {
         b.plannedSaleDate(), b.tenderOpeningDate(), b.cashSaleEstVol(), b.cashSaleTotDol(),
         saleVolume, b.totalBidders(), b.ftaBonusBid(), b.ftaBonusOffer(),
         b.plannedSbCatCode(), b.soldSbCatCode(), scrtyCode, scrtyAmt, b.otherDepositCode(),
-        b.otherDepositAmt(), b.hsRevisionCount(), b.tdRevisionCount(), b.auRevisionCount());
+        b.otherDepositAmt(), b.hsRevisionCount(), b.tdRevisionCount(), b.auRevisionCount(), null);
   }
 
   @Nested
@@ -190,7 +190,7 @@ class SaleInfoRulesTest {
       SaleInfoUpdateRequest v = new SaleInfoUpdateRequest(
           null, null, "N", "N", "N", null, null, null, new BigDecimal("60"),
           new BigDecimal("5"), new BigDecimal("60"), 0, null, null, null, null, null, null,
-          null, null, 1L, 1L, null);
+          null, null, 1L, 1L, null, null);
       SaleInfoFieldChecks.Result r = check(v, "B07", "HI", "GT", "C");
       assertThat(r.warnings())
           .containsExactly("Warning: Sales Volume should not exceed 50m3 for cash sales");
@@ -216,13 +216,13 @@ class SaleInfoRulesTest {
     void adminAreaFile() {
       SaleInfoUpdateRequest y = new SaleInfoUpdateRequest(
           null, null, "N", "N", "Y", null, null, null, null, null, null, 0, null, null, null,
-          null, null, null, null, null, 1L, 1L, null);
+          null, null, null, null, null, 1L, 1L, null, null);
       assertThat(check(y, "A01", "PP", null, "A").errors())
           .containsExactly("Admin Area File is required.");
       assertThat(check(y, "A01", "HI", null, "A").errors()).isEmpty();
       SaleInfoUpdateRequest n = new SaleInfoUpdateRequest(
           null, null, "N", "N", "N", "C12345", null, null, null, null, null, 0, null, null,
-          null, null, null, null, null, null, 1L, 1L, null);
+          null, null, null, null, null, null, 1L, 1L, null, null);
       assertThat(check(n, "A01", "PP", null, "A").errors())
           .containsExactly("Admin Area File must be blank when Admin Area Ind is No.");
     }
@@ -242,7 +242,7 @@ class SaleInfoRulesTest {
     void category3() {
       SaleInfoUpdateRequest v = new SaleInfoUpdateRequest(
           "T", null, "N", "N", "N", null, LocalDate.of(2020, 1, 1), null, null, null, null, 0,
-          null, null, "3", "3", null, null, null, null, 1L, 1L, null);
+          null, null, "3", "3", null, null, null, null, 1L, 1L, null, null);
       assertThat(check(v, "A23", "PI", null, "A").errors())
           .contains("Planned BCTS Cat. Code of 3 is not allowed for this file type.",
               "Sold BCTS Cat. Code of 3 is not allowed for this file type.");

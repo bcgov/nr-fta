@@ -452,6 +452,27 @@ public class CodeListService {
   }
 
   /**
+   * Tenure Search's Admin Org list: current regions and districts only. The search filters on
+   * nothing else — legacy FTA_001_TENR_SRCH adds no condition for any other level, so choosing
+   * a Headquarters unit such as HTH returned the same as choosing none. "All organization
+   * units" covers that case.
+   */
+  @Cacheable(cacheNames = CodeListCacheConfiguration.CODE_LISTS, key = "#root.methodName")
+  public List<CodeOptionDto> tenureSearchOrgUnits() {
+    return jdbc.query(
+        """
+        SELECT TO_CHAR(org_unit_no)                   AS code,
+               org_unit_code || ' - ' || org_unit_name AS description
+          FROM the.org_unit
+         WHERE SYSDATE BETWEEN effective_date AND expiry_date
+           AND LENGTH(org_unit_code) = 3
+           AND org_level_code IN ('R', 'D')
+         ORDER BY org_unit_code
+        """,
+        MAPPER);
+  }
+
+  /**
    * Regions — ORG_UNIT rows at the region level, for the FTA640 Region dropdown
    * (legacy {@code fta.lookup.regionOrgUnitCode}). The code is the ORG_UNIT_NO,
    * as {@link #districts()}.

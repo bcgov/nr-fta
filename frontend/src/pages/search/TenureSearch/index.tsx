@@ -46,7 +46,7 @@ import {
   getFileStatuses,
   getFileTypes,
   getMapNotationTypes,
-  getOrgUnits,
+  getTenureSearchOrgUnits,
   type CodeOption,
 } from '@/services/codeLists';
 import type { ManagementUnit } from '@/services/codeLists';
@@ -140,7 +140,8 @@ const TenureSearch: FC = () => {
 
   // Code lists behind the six dropdowns.
   const [orgUnits, setOrgUnits] = useState<CodeOption[]>([]);
-  // Legacy started a new or cleared search at the user's default org unit (Org Unit Maintenance).
+  // Legacy started a new or cleared search at the user's default org unit
+  // (here: its FAM district scope).
   const startForm = useFormDistrictDefault(form, setForm, EMPTY_FORM, 'adminOrgUnitNo', orgUnits);
   const [fileTypes, setFileTypes] = useState<CodeOption[]>([]);
   const [fileStatuses, setFileStatuses] = useState<CodeOption[]>([]);
@@ -155,7 +156,7 @@ const TenureSearch: FC = () => {
     // empty the other five, since the screen still works without it.
     let cancelled = false;
     Promise.allSettled([
-      getOrgUnits(),
+      getTenureSearchOrgUnits(),
       getFileTypes(),
       getFileStatuses(),
       getFileClientTypes(),

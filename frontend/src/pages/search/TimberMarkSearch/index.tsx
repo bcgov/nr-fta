@@ -44,7 +44,7 @@ import {
   getFileTypes,
   getHarvestAuthStatuses,
   getLandDistricts,
-  getOrgUnits,
+  getDistrictOrgUnits,
   getPrimaryIds,
   getPrivateMarkAmendStatuses,
   getSalvageTypes,
@@ -140,7 +140,8 @@ const TimberMarkSearch: FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   const [orgUnits, setOrgUnits] = useState<CodeOption[]>([]);
-  // Legacy started a new or cleared search at the user's default org unit (Org Unit Maintenance).
+  // Legacy started a new or cleared search at the user's default org unit
+  // (here: its FAM district scope).
   const startForm = useFormDistrictDefault(form, setForm, EMPTY_FORM, 'adminOrgUnitNo', orgUnits);
   const [fileTypes, setFileTypes] = useState<CodeOption[]>([]);
   const [markStatuses, setMarkStatuses] = useState<CodeOption[]>([]);
@@ -155,7 +156,7 @@ const TimberMarkSearch: FC = () => {
   useEffect(() => {
     let cancelled = false;
     Promise.allSettled([
-      getOrgUnits(),
+      getDistrictOrgUnits(),
       getFileTypes(),
       getHarvestAuthStatuses(),
       getFileClientTypes(),

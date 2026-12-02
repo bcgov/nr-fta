@@ -209,11 +209,6 @@ const NAV: MenuSection[] = [
         label: 'Timber Mark Transfer',
         path: '/admin/mark-transfer',
       },
-      {
-        id: 'admin-org-unit',
-        label: 'Organization Unit Maintenance',
-        path: '/admin/org-unit',
-      },
     ],
   },
 ];

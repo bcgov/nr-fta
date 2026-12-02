@@ -9,6 +9,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -104,6 +105,15 @@ public class LoggedUserHelper {
       return true;
     }
     return orgUnitCode != null && adminDistricts().contains(orgUnitCode);
+  }
+
+  /**
+   * The districts FAM scopes the user to across their FTA roles, in code order; empty
+   * (no value) when any FTA role is unscoped — every district. See
+   * {@link RoleScope#scopedDistricts}.
+   */
+  public Optional<List<String>> scopedDistricts() {
+    return RoleScope.scopedDistricts(tokenRoles());
   }
 
   // ─── Range (see RangeAccess) ──────────────────────────────────────

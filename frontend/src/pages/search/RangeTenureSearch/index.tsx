@@ -38,7 +38,7 @@ import PageLayout from '@/pages/PageLayout';
 import {
   getManagementUnits,
   getFileClientTypes,
-  getOrgUnits,
+  getTenureSearchOrgUnits,
   getRangeFileTypes,
   getRangeTenureStatuses,
   getRangeZones,
@@ -129,7 +129,8 @@ const RangeTenureSearch: FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   const [orgUnits, setOrgUnits] = useState<CodeOption[]>([]);
-  // Legacy started a new or cleared search at the user's default org unit (Org Unit Maintenance).
+  // Legacy started a new or cleared search at the user's default org unit
+  // (here: its FAM district scope).
   const startForm = useFormDistrictDefault(form, setForm, EMPTY_FORM, 'orgUnitNo', orgUnits);
   const [fileTypes, setFileTypes] = useState<CodeOption[]>([]);
   const [fileStatuses, setFileStatuses] = useState<CodeOption[]>([]);
@@ -141,7 +142,7 @@ const RangeTenureSearch: FC = () => {
   useEffect(() => {
     let cancelled = false;
     Promise.allSettled([
-      getOrgUnits(),
+      getTenureSearchOrgUnits(),
       // Range types and statuses only, as legacy's fta.lookup.rangeFileTypeCode and
       // fta.lookup.rangeTenureStatusCode.
       getRangeFileTypes(),

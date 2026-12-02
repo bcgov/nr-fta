@@ -1,28 +1,31 @@
 import { apiGet, toQuery } from './http';
 
+import type { CodeOption } from './codeLists';
 import type { PageableResponse } from './paging';
 
-// Mirrors the backend MgmtUnitSearchDto (ca.bc.gov.nrs.fta.shared.dto), which
-// mirrors the legacy THE.PKG_SIL_CODE_LISTS.GET_MGMT_UNIT_TYPE_CODE
-// rec_mgmt_unit_type_results record.
+/** A management unit, as the backend MgmtUnitSearchDto (legacy SIL004's result row). */
 export interface MgmtUnitSearch {
   mgmtUnitTypeCode: string;
+  /** "code - description", as legacy shows the type. */
+  mgmtUnitTypeDesc: string | null;
+  mgmtUnitId: string;
+  /** The unit's name. */
   description: string | null;
-  effectiveDate: string | null; // ISO date
-  expiryDate: string | null; // ISO date
+  /** ISO date; legacy showed none, so this tells an expired unit from a current one. */
+  expiryDate: string | null;
 }
 
 export interface MgmtUnitSearchParams {
+  /** Legacy's one criterion; blank searches every type. */
   mgmtUnitTypeCode?: string;
-  description?: string;
-  /** 0-indexed, following the backend. Carbon's Pagination is 1-indexed. */
   /** A results-table column sort, `<column key>,asc|desc` (lib/columnSort). */
   sort?: string;
+  /** 0-indexed, following the backend. Carbon's Pagination is 1-indexed. */
   page?: number;
   size?: number;
 }
 
-/** GET /api/fta/management-units — management-unit-type code list (PKG_SIL_CODE_LISTS). */
+/** GET /api/fta/management-units — the management units of a type, or of every type. */
 export function searchManagementUnits(
   params: MgmtUnitSearchParams,
 ): Promise<PageableResponse<MgmtUnitSearch>> {
@@ -31,9 +34,11 @@ export function searchManagementUnits(
   );
 }
 
+/** GET /api/fta/management-units/types — the Management Unit Type list. */
+export const getMgmtUnitTypes = () => apiGet<CodeOption[]>('/api/fta/management-units/types');
+
 /**
- * GET /api/fta/management-units/export — every matching management-unit type as
- * a CSV download.
+ * GET /api/fta/management-units/export — every matching unit as a CSV download.
  *
  * Paging is dropped: the export covers the whole result set, not a page of it.
  */

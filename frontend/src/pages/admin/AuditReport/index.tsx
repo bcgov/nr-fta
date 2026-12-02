@@ -97,7 +97,7 @@ const AuditReport: FC = () => {
   const region = scope.locked ? (districtRegions[scope.locked.code] ?? '') : regionChoice;
 
   // Legacy defaulted Region and District to a district user's org unit and its region, and Region
-  // to a region user's (Org Unit Maintenance).
+  // to a region user's (here: its FAM district scope).
   const userDefault = useDefaultOrgUnit();
   useEffect(() => {
     const no = userDefault?.orgUnitNo;

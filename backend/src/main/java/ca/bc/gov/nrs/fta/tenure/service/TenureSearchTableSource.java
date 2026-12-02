@@ -516,8 +516,10 @@ public class TenureSearchTableSource {
       String adminOrgUnitNo, MapSqlParameterSource p, StringBuilder where) {
     OrgUnit org = findOrgUnit(adminOrgUnitNo);
     if (org == null) {
-      // Legacy's level lookup returns null for an unknown unit, and neither the
-      // region nor the district branch matches: no rows.
+      // An unknown unit. Legacy added no condition at all here (nor for any level
+      // other than R or D), so the filter was silently ignored. The screen offers
+      // only regions and districts, so this is a hand-made request: return nothing
+      // rather than every file.
       where.append("   AND 1 = 0\n");
       return false;
     }
@@ -534,6 +536,7 @@ public class TenureSearchTableSource {
       return false;
     }
     if (!"D".equals(org.levelCode())) {
+      // Not a region or district, e.g. Headquarters' HTH: as for an unknown unit.
       where.append("   AND 1 = 0\n");
       return false;
     }

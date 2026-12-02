@@ -32,7 +32,7 @@ import org.springframework.web.servlet.config.annotation.EnableWebMvc;
  * every role that reads FTA uses.
  */
 @SpringJUnitWebConfig(OrgUnitDefaultAuthorizationRulesTest.Config.class)
-@DisplayName("Unit Test | Org Unit Maintenance URL rules")
+@DisplayName("Unit Test | default org unit URL rules")
 class OrgUnitDefaultAuthorizationRulesTest {
 
   @Configuration
@@ -57,11 +57,6 @@ class OrgUnitDefaultAuthorizationRulesTest {
 
   @ParameterizedTest(name = "{0} {1} as {2} is {3}")
   @CsvSource({
-    "GET, /api/fta/admin/org-unit-default, FTA_ADMIN, 404",
-    "POST, /api/fta/admin/org-unit-default, FTA_ADMIN, 404",
-    "GET, /api/fta/admin/org-unit-default, FTA_VIEWER, 403",
-    "POST, /api/fta/admin/org-unit-default, FTA_VIEWER, 403",
-    "POST, /api/fta/admin/org-unit-default, FTA_HARVEST_AUTH_SENIOR_ADMIN, 403",
     "GET, /api/fta/org-unit-default, FTA_ADMIN, 404",
     "GET, /api/fta/org-unit-default, FTA_VIEWER, 404",
     "GET, /api/fta/org-unit-default, FTA_TIMBER_MARK_HEADQUARTERS_ADMIN, 404",

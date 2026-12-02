@@ -200,7 +200,10 @@ public class TenureDetailsService {
     in.put("p_userid", userId);
     in.put("p_user_org_unit_no", hq[0]);
     in.put("p_user_org_unit_code", hq[1]);
-    in.put("p_is_super_user", "N");
+    // Legacy's super user (FtaSuperUser) could change a B07's payment method to or from Cash;
+    // SAVE uses the flag for nothing else. Only Administrators save this tab, and they have
+    // that override.
+    in.put("p_is_super_user", "Y");
     in.put("p_district_admin_authority_ind", "Y");
     in.put("p_client_number", "");
     in.put("p_client_locn_code", "");

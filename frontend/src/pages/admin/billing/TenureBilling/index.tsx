@@ -76,7 +76,7 @@ const TenureBilling: FC = () => {
   const scope = useDistrictScope(districts);
   // A single administered district is preselected and locked, as legacy's protected Org Unit.
   const orgUnitNo = scope.locked?.code ?? form.orgUnitNo;
-  // Legacy defaulted Org Unit to the user's org unit when blank (Org Unit Maintenance).
+  // Legacy defaulted Org Unit to the user's org unit when blank (here: its FAM district scope).
   const defaultDistrict = useDefaultOrgUnitIn(scope.options);
   useEffect(() => {
     if (defaultDistrict) setForm((f) => (f.orgUnitNo ? f : { ...f, orgUnitNo: defaultDistrict }));

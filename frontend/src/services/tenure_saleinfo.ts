@@ -101,6 +101,8 @@ export interface SaleInfoUpdateRequest {
   hsRevisionCount: number | null;
   tdRevisionCount: number | null;
   auRevisionCount: number | null;
+  /** Administrators only (legacy's super user). Blank keeps the stored value, or A. */
+  paymentMethodCode: string | null;
 }
 
 const path = (forestFileId: string) =>
@@ -129,3 +131,4 @@ export const getSaleMethods = () => lookup('sale-info-sale-methods');
 export const getSaleTypes = () => lookup('sale-info-sale-types');
 export const getDepositTypes = () => lookup('sale-info-deposit-types');
 export const getBctsCategories = () => lookup('sale-info-bcts-categories');
+export const getPaymentMethods = () => lookup('sale-info-payment-methods');

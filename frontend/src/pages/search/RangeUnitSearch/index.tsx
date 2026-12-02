@@ -101,7 +101,8 @@ const RangeUnitSearch: FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   const [orgUnits, setOrgUnits] = useState<CodeOption[]>([]);
-  // Legacy started a new or cleared search at the user's default org unit (Org Unit Maintenance).
+  // Legacy started a new or cleared search at the user's default org unit
+  // (here: its FAM district scope).
   const startForm = useFormDistrictDefault(form, setForm, EMPTY_FORM, 'orgUnitNo', orgUnits);
   // Legacy searched on entry for a district user; here, a user whose default is a district.
   const defaultDistrict = useDefaultOrgUnitIn(orgUnits, true);

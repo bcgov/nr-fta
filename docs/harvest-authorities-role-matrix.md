@@ -112,7 +112,7 @@ block or the tenure file is PE. Oil and gas (A11) blocks are read-only.
 | Private marks (applications and amendments) | ✅ | 👁 | 👁 | 👁 |
 | Range tenures and range units | ✅ | 👁 | 👁 | 👁 |
 | Apportionment (see note 3) | ✅ | ❌ | ❌ | ❌ |
-| Administration menu (audit, billing, zones, rates, mark transfer, org units) | ✅ | ❌ | ❌ | ❌ |
+| Administration menu (audit, billing, zones, rates, mark transfer) | ✅ | ❌ | ❌ | ❌ |
 | Upload Submission (in development) | ✅ | ❌ | ❌ | ❌ |
 
 ## Notes
