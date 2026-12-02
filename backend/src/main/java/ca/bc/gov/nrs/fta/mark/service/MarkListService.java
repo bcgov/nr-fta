@@ -137,7 +137,8 @@ public class MarkListService {
                 LEFT JOIN the.forest_client cli          ON cli.client_number = fcl.client_number
                WHERE pfu.file_type_code IN (SELECT pmt.private_mark_type_code
                                               FROM the.private_mark_type_code pmt)
-                 AND pmc.private_mark_status_code IN ('HI','HX')
+                 -- EX (expired) as HX: the batch's expired marks used to be HX.
+                 AND pmc.private_mark_status_code IN ('HI','HX','EX')
                  AND amd.prv_mrk_amd_sts_st IN ('PI','HN','DV')
              ) m
        WHERE (:hdrDistrict  IS NULL OR TO_CHAR(m.org_unit_no) = :hdrDistrict)

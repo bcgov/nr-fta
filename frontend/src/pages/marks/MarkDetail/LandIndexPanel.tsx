@@ -59,7 +59,7 @@ interface Props {
  * the table with an Add button above it, and a small modal for the addition.
  *
  * Who may add, and when, is the backend's `editRules.landIndex` (FTA_511: not at
- * HX, DV or DD, not for B15/B16, Headquarters only); the backend enforces it too.
+ * HX, EX, DV or DD, not for B15/B16, Headquarters only); the backend enforces it too.
  * Each row's Update reopens the dialog on that row, and its Delete removes it after a
  * confirmation (FTA_511.REMOVE) — both `editRules.landIndexUpdate`, the add's gate.
  */

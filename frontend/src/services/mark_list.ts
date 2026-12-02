@@ -27,7 +27,7 @@ export interface MarkListParams {
   hdrDistrict?: string;
   timberMark?: string;
   /**
-   * A PRIVATE_MARK_STATUS_CODE value (HN, PA, PI, DV, HI, HX), matched against the timber
+   * A PRIVATE_MARK_STATUS_CODE value (HN, PA, PI, DV, HI, HX, EX), matched against the timber
    * mark's status and the amendment's.
    */
   markStatusSt?: string;

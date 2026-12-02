@@ -161,6 +161,16 @@ public class ApiAuthorizationCustomizer implements
             RoleConstants.HARVEST_AUTH_SENIOR_AUTHORITY,
             RoleConstants.HARVEST_AUTH_DISTRICT_AUTHORITY,
             RoleConstants.RANGE_HEADQUARTERS_AUTHORITY, RoleConstants.RANGE_DISTRICT_AUTHORITY);
+    // Changing a tenure note — the same roles; NotesService further limits it to the note's
+    // author or an Administrator. Must appear BEFORE the generic PUT /api/** admin-only rule.
+    authorize
+        .requestMatchers(HttpMethod.PUT, "/api/fta/tenures/*/notes/*")
+        .hasAnyAuthority(
+            RoleConstants.ADMIN_AUTHORITY, RoleConstants.TIMBER_MARK_HEADQUARTERS_AUTHORITY,
+            RoleConstants.TIMBER_MARK_DISTRICT_AUTHORITY,
+            RoleConstants.HARVEST_AUTH_SENIOR_AUTHORITY,
+            RoleConstants.HARVEST_AUTH_DISTRICT_AUTHORITY,
+            RoleConstants.RANGE_HEADQUARTERS_AUTHORITY, RoleConstants.RANGE_DISTRICT_AUTHORITY);
 
     // Notes on a private mark, and the mark actions — FTA_ADMIN or either timber mark role, like
     // the mark application. Must appear BEFORE the generic POST /api/** admin-only rule.

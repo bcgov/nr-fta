@@ -17,7 +17,7 @@ import org.springframework.stereotype.Service;
  * columns (type, status, org unit, licensee, award/expiry dates, tenure term)
  * come from {@code PROV_FOREST_USE}/{@code TENURE_TERM}/{@code ORG_UNIT} exactly
  * as the package's main SELECT does. The AAC summary mirrors
- * {@code THE.FTA_930_AAC} (timber_tenure areas + most-recent allocation period
+ * {@code THE.FTA_930_AAC} (timber_tenure areas + the allocation period in effect today
  * total) and the sale-info summary mirrors {@code THE.FTA_940_SALE_INFO}
  * ({@code HARVEST_SALE}/{@code TENURE_DEPOSIT}).
  *
@@ -85,7 +85,9 @@ public class TenureDetailService {
                        SELECT aac_allocation_period_id,
                               ROW_NUMBER() OVER (ORDER BY effective_date DESC) rn
                          FROM the.aac_allocation_period
-                        WHERE forest_file_id = pfu.forest_file_id)
+                        WHERE forest_file_id = pfu.forest_file_id
+                          -- In effect today: a future-dated period applies from its date.
+                          AND effective_date <= SYSDATE)
                       WHERE rn = 1)) AS allowable_annual_cut,
              hs.sale_method_code           AS sale_method_code,
              hs.sale_type_cd               AS sale_type_code,

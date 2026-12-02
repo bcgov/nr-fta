@@ -116,14 +116,15 @@ public class TimbermarkSearchService {
              tm.mark_status_st                                                         AS mark_status_st,
              -- A private mark's amendment, as its detail page shows it: the outstanding
              -- (PI or HN) one, else the newest. Null for a mark with none, and for a
-             -- cancelled (HX) mark unless the amendment is HN (still to be printed).
+             -- cancelled (HX) or expired (EX) mark unless the amendment is HN (still to be
+             -- printed).
              (SELECT MAX(a.prv_mrk_amd_sts_st)
                        KEEP (DENSE_RANK FIRST
                              ORDER BY CASE WHEN a.prv_mrk_amd_sts_st IN ('PI', 'HN') THEN 0 ELSE 1 END,
                                       a.amend_request_date DESC)
                 FROM the.tmbr_mark_amend a
                WHERE a.timber_mark = tm.timber_mark
-                 AND (NVL(tm.mark_status_st, '-') <> 'HX'
+                 AND (NVL(tm.mark_status_st, '-') NOT IN ('HX', 'EX')
                       OR a.prv_mrk_amd_sts_st = 'HN'))                                AS amend_status_st,
              tm.mark_issue_date                                                        AS mark_issue_date,
              NVL(tm.mark_extend_date, tm.mark_expiry_date)                             AS mark_expiry_date,

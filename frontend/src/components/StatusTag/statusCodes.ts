@@ -20,7 +20,8 @@
  *   approved (green)     HI, HA, HB   issued — live (HB: harvesting under way)
  *   opportunity (yellow) HS, HP       suspended
  *   retired (indigo)     LC, HC       logging complete / closed — finished normally
- *   cancelled (red)      HX, HRS      cancelled / harvesting rights surrendered
+ *   cancelled (red)      HX, EX, HRS  cancelled / expired private mark (FTA_520's
+ *                                     stand-in for HX) / harvesting rights surrendered
  *   rejected (pink)      DV, DR       disallowed
  *   deleted (mauve)      DD           disallowed and acknowledged — closed
  *   expired (brown)      EE
@@ -44,6 +45,7 @@ const VARIANTS: Record<string, string> = {
   LC: 'retired',
   HC: 'retired',
   HX: 'cancelled',
+  EX: 'cancelled',
   HRS: 'cancelled',
   DV: 'rejected',
   DR: 'rejected',

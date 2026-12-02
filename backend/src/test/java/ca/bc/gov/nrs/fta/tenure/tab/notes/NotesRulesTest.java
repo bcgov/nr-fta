@@ -4,22 +4,23 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 
-/** Pins legacy FTA970's Save rules (Fta970ForestNotesForm). */
+/** Pins FTA970's note rules: legacy's text checks, and who may change a note. */
 class NotesRulesTest {
 
   @Test
-  void pendingFileCannotTakeNotes() {
-    NotesRules rules = NotesRules.forStatus("PE");
-    assertThat(rules.canAdd()).isFalse();
-    assertThat(rules.blockedReason())
-        .isEqualTo("No updates can be performed on this file when the status is PE.");
+  void authorMayEditOwnNote() {
+    assertThat(NotesRules.canEdit("IDIR\\JSMITH", "IDIR\\JSMITH", false)).isTrue();
+    // Audit ids are upper-cased; older rows may not be.
+    assertThat(NotesRules.canEdit("idir\\jsmith", "IDIR\\JSMITH", false)).isTrue();
   }
 
   @Test
-  void otherStatusesCanTakeNotes() {
-    assertThat(NotesRules.forStatus("HI").canAdd()).isTrue();
-    assertThat(NotesRules.forStatus(null).canAdd()).isTrue();
-    assertThat(NotesRules.forStatus("HI").blockedReason()).isNull();
+  void othersMayNotEditUnlessAdministrator() {
+    assertThat(NotesRules.canEdit("IDIR\\JSMITH", "IDIR\\BDOE", false)).isFalse();
+    assertThat(NotesRules.canEdit(null, "IDIR\\BDOE", false)).isFalse();
+    assertThat(NotesRules.canEdit("IDIR\\JSMITH", "", false)).isFalse();
+    assertThat(NotesRules.canEdit(null, null, false)).isFalse();
+    assertThat(NotesRules.canEdit("IDIR\\JSMITH", "IDIR\\BDOE", true)).isTrue();
   }
 
   @Test

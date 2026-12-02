@@ -1,6 +1,7 @@
 package ca.bc.gov.nrs.fta.tenure.tab.tenureapp;
 
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -33,6 +34,41 @@ public final class TenureAppRules {
   /** Whether Issue Permit is allowed for an application in this state. */
   public static boolean canIssue(String stateCode) {
     return stateCode != null && ISSUABLE_STATES.contains(stateCode.trim());
+  }
+
+  /**
+   * Who rejected or issued an application, or null when that can't be told reliably.
+   *
+   * <p>Neither decision records its user anywhere but {@code TENURE_APPLICATION.UPDATE_USERID}:
+   * SNC's reject (FTA_SNC_MANAGEMENT.FTA_INBOX_REJECT, and legacy's FTA300N inbox before it) and
+   * Issue Permit (FTA_950X_TEN_APP_ISSUE_PERMIT, which this app calls) set only that, and
+   * neither writes {@code FDC_AUDIT_LOG} (it audits file / mark / block status overrides, not
+   * applications); {@code ADJUDICATED_BY} is who cleared the Exhibit A conflicts, not who
+   * decided. A later edit of the row overwrites that column, so it is taken as the decider only
+   * when the row was last updated on the decision's own day ({@code DECISION_DATE} for a
+   * rejection, {@code ISSUANCE_DATE} for an issuance). Rejections from before SNC carry no
+   * decision date; a rejected application is not edited afterwards, so its last updater stands.
+   * An issued application without an issuance date (before that column) gets null, as does
+   * a row last touched by a data fix. SNC's own decisions carry its service account
+   * ({@code SCL\SNCSC_WORKFLOW}), not the person who decided in SNC.
+   */
+  public static String decidedBy(
+      String stateCode,
+      String updateUserid,
+      LocalDate updated,
+      LocalDate decisionDate,
+      LocalDate issuanceDate) {
+    // Data fixes stamp the row with a bare label ("DATAFIX_ABP_2014", "exhibita fix"), not a
+    // DOMAIN\USER id.
+    if (stateCode == null || updateUserid == null || !updateUserid.contains("\\")
+        || updated == null) {
+      return null;
+    }
+    return switch (stateCode.trim()) {
+      case "REJ" -> decisionDate == null || decisionDate.equals(updated) ? updateUserid : null;
+      case "ISS" -> updated.equals(issuanceDate) ? updateUserid : null;
+      default -> null;
+    };
   }
 
   /** Why not, or null when it is allowed. */

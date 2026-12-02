@@ -15,6 +15,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Tag,
   TextInput,
 } from '@carbon/react';
 import { Fragment, useCallback, useEffect, useState, type FC, type ReactNode } from 'react';
@@ -395,7 +396,20 @@ const AacPanel: FC<TenurePanelProps> = ({ tenure, canEdit }) => {
   // ─── View ─────────────────────────────────────────────────────────────────
 
   const periods = data ? periodsOf(data.rows) : [];
-  const current = periods[0];
+  // AAC applies by effective date: the period in effect is the latest one on or before today;
+  // later periods are future-dated.
+  const current = periods.find((p) => p.periodId === data?.currentPeriodId);
+  const today = toIsoDate(new Date());
+  const periodTag = (p: Period) =>
+    p.periodId === current?.periodId ? (
+      <Tag type="green" size="sm">
+        In effect
+      </Tag>
+    ) : p.effectiveDate > today ? (
+      <Tag type="blue" size="sm">
+        Future
+      </Tag>
+    ) : null;
   const allowed = canEdit && !!rules?.edit && !editingAreas;
 
   // The current period's amounts by area type, as legacy's Current AAC block sums them.
@@ -432,7 +446,7 @@ const AacPanel: FC<TenurePanelProps> = ({ tenure, canEdit }) => {
           value: <strong>{nf.format(current.total)}</strong>,
         },
       ]
-    : [{ label: 'Current AAC', value: 'None recorded' }];
+    : [{ label: 'Current AAC', value: periods.length ? 'None in effect yet' : 'None recorded' }];
 
   const areaInput = (key: 'a' | 'b', text: string) => (
     <div className="detail-edit__input detail-edit__input--sm">
@@ -514,7 +528,13 @@ const AacPanel: FC<TenurePanelProps> = ({ tenure, canEdit }) => {
               <Fragment key={p.periodId}>
                 {p.rows.map((r, i) => (
                   <TableRow key={r.amountId}>
-                    <TableCell>{i === 0 ? date(p.effectiveDate) : ''}</TableCell>
+                    <TableCell>
+                      {i === 0 && (
+                        <>
+                          {date(p.effectiveDate)} {periodTag(p)}
+                        </>
+                      )}
+                    </TableCell>
                     <TableCell>{i === 0 ? p.unit : ''}</TableCell>
                     <TableCell>{r.areaTypeDesc ?? r.areaTypeCode}</TableCell>
                     <TableCell>{r.cutTypeDesc ?? r.cutTypeCode}</TableCell>

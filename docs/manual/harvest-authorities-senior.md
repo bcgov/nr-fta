@@ -156,7 +156,10 @@ FTA locks the fields that can't change for the permit's status or your role:
 
 - **Status** and **As of**: always editable. To postpone a permit, use **Add postponement**
   on the **Postponements** tab rather than choosing HP. A permit returns to
-  **HI** only after its postponement has expired.
+  **HI** only after its postponement has expired. An Administrator can also
+  save an **HI** permit as **HP**.
+- **District**: shown only to an Administrator, who can move the permit to
+  another district (and back), for example to bill it with coastal grades.
 - **Issue Date**, **Expires**, **Mark Term (years)**, **Mark Term (months)**
   and **Extension Count**: locked while the permit is **HP**. You can change
   them after the permit is issued; a District Administrator can't once it
@@ -188,6 +191,12 @@ saves the permit with warnings, they appear in the confirmation message. For
 example, "Issue Date precedes file issue/award date." when the permit's
 **Issue Date** is before the tenure's award date.
 
+When you change **Cruise Based** to **Yes**, FTA sets **Waste Assessment
+Required** to **No** on the permit's cut blocks that are still open and have
+no waste assessment. The confirmation message says how many, for example
+"Waste Assessment Required was set to No on 3 cut blocks of this
+cruise-based permit." Changing it back to **No** leaves the blocks as they are.
+
 ![The Edit cutting permit dialog](images/ha-edit-cutting-permit.png)
 
 ### Add or remove a permit issuance condition
@@ -207,7 +216,8 @@ To remove one, select its delete icon and confirm **Delete**.
 1. On the permit, open the **Postponements** tab.
 2. Select **Add postponement**. It is available on a permit in status **HI**
    or **HP**, issued on or after November 4, 2003, whose latest postponement
-   was not rescinded.
+   was not rescinded. An Administrator can add one after a rescinded
+   postponement too.
 3. Enter the **Start** date and either an **Expiry** date or a term
    (**Term (years)**, **Term (months)**). When the permit already has a
    postponement, **Start** begins as the day after the latest one expires.
@@ -224,7 +234,9 @@ To change or remove a postponement while the permit is **HP**, use the
 **Update postponement** (edit) or **Delete postponement** icon on its row.
 In **Update postponement**, tick **Rescinded** to rescind it. A Senior
 Administrator can rescind a postponement only during its term; an
-Administrator can rescind it at any time.
+Administrator can rescind it at any time. An Administrator can also update
+a postponement on an **HI** permit, including one that was rescinded:
+clearing **Rescinded** puts the permit back in **HP**.
 
 ![A cutting permit's Postponements tab](images/ha-postponements.png)
 
@@ -439,6 +451,8 @@ know what they will ask you for.
 | Add or delete conditions | Yes | No |
 | Add, update or delete postponements | Yes | No |
 | Rescind a postponement outside its term | Administrator only | No |
+| Update a rescinded postponement, or add one after it; save HI as HP | Administrator only | No |
+| Change a permit's district | Administrator only | No |
 | Assign marks to blocks | Existing or new marks | Existing marks |
 | Add a cut block; edit a cut block | Yes | Yes |
 | Delete or re-label a cut block | Yes | No |

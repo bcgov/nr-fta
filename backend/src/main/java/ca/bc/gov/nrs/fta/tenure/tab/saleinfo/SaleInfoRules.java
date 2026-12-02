@@ -28,7 +28,7 @@ import java.util.Set;
  *                             the awarded bidder and are read-only
  * @param bctsFileType         a {@code BCTS_FILE_TYPE_CODE} type: Planned BCTS Cat. and Planned
  *                             Sale Date are required
- * @param soldCatRequired      Sold BCTS Cat. is required (BCTS file type in an H status)
+ * @param soldCatRequired      Advertised BCTS Cat is required (BCTS file type in an H status)
  * @param category3Allowed     whether BCTS category 3 may be chosen
  * @param withinAdminArea      Within Admin Area may be changed (status PP, PI or PL)
  * @param adminAreaFile        Admin Area File may be changed

@@ -12,7 +12,9 @@ import org.springframework.stereotype.Component;
  *
  * <p>The package cancels the private marks (file types B08, B09, B14) that expired more than 90
  * days ago and were not extended past that: file and mark status HX, land indexes deactivated,
- * audit user {@code FTA520}. It commits itself, and on failure rolls back and returns the error in
+ * audit user {@code FTA520}. Once the DBA change lands, the mark status it writes is EX
+ * (Expired) instead, the file status staying HX; the app treats EX as it does HX (see
+ * {@code MarkEditRules.CANCELLED_STATUSES}). It commits itself, and on failure rolls back and returns the error in
  * {@code P_ERROR_MESSAGE}.
  */
 @Component

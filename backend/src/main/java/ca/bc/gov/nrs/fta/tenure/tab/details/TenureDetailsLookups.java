@@ -213,7 +213,7 @@ public class TenureDetailsLookups implements TenureDetailsValidator.Checks {
             .addValue("i", id, Types.VARCHAR));
   }
 
-  @Override
+  /** FTA_EDIT_EXPIRY_TERM (the range tenure tab's term check). */
   public boolean expiryMatchesTerm(String award, String years, String months, String expiry) {
     return yes("SELECT the.fta_edit_expiry_term(:a, :y, :m, :e) FROM dual",
         new MapSqlParameterSource().addValue("a", award, Types.VARCHAR)

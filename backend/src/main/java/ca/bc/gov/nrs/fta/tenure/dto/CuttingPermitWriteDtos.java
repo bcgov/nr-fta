@@ -9,7 +9,11 @@ public final class CuttingPermitWriteDtos {
 
   private CuttingPermitWriteDtos() {}
 
-  /** FTA902's Save. Dates are {@code yyyy-MM-dd}, as the legacy package takes them. */
+  /**
+   * FTA902's Save. Dates are {@code yyyy-MM-dd}, as the legacy package takes them.
+   * {@code forestDistrict} is the District's ORG_UNIT_NO; only an administrator may change it, and
+   * null leaves it as it is.
+   */
   public record PermitSaveRequest(
       Long revisionCount,
       String statusCode,
@@ -37,7 +41,8 @@ public final class CuttingPermitWriteDtos {
       String purposeCode,
       String extAppFeeWaived,
       String extAppFeePaid,
-      String withinFibreRecoveryZone) {}
+      String withinFibreRecoveryZone,
+      String forestDistrict) {}
 
   /** A write's outcome: legacy's warnings, which do not stop the save. */
   public record PermitWriteResult(List<String> warnings) {}

@@ -78,7 +78,7 @@ const validate = (
     e.associatedFileId = 'File may not be associated with itself.';
   if (!f.source) e.source = 'Source is mandatory.';
   if (f.type && f.source !== FTAS)
-    e.type = 'Source must be Forest Tenure System for an Association Type to be present.';
+    e.type = 'Source must be Forest Tenure Administration for an Association Type to be present.';
   if (f.endDate) {
     if (f.type !== AAC)
       e.endDate = 'Association Type must be AAC for an Association End Date to be present.';
@@ -372,7 +372,7 @@ const AssociatedFilesPanel: FC<SharedTenurePanelProps> = ({ tenure, canEdit }) =
             id="assoc-file-type"
             labelText="Association Type (optional)"
             value={form.type}
-            helperText={!ftas ? 'Only for the Forest Tenure System source.' : undefined}
+            helperText={!ftas ? 'Only for the Forest Tenure Administration source.' : undefined}
             invalid={!!errors.type}
             invalidText={errors.type}
             disabled={saving || listsLoading || !ftas}

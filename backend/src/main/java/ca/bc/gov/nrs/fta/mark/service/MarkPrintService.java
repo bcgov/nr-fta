@@ -1,6 +1,7 @@
 package ca.bc.gov.nrs.fta.mark.service;
 
 import ca.bc.gov.nrs.fta.mark.dto.MarkDetailDto;
+import ca.bc.gov.nrs.fta.mark.dto.MarkEditRules;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -18,7 +19,8 @@ import org.springframework.web.server.ResponseStatusException;
  * file and tenure term. Legacy skipped a cancelled (HX) mark; here its HN amendment still
  * becomes HI. Here that district behaviour belongs to the
  * {@code FTA_TIMBER_MARK_DISTRICT_ADMIN} role; everyone else's print just prints, as
- * Headquarters' did. Legacy offered Print only once the status began with H.
+ * Headquarters' did. Legacy offered Print only once the status began with H; an expired (EX)
+ * mark, which used to be HX, is printable too.
  */
 @Service
 public class MarkPrintService {
@@ -68,21 +70,22 @@ public class MarkPrintService {
     return pdf;
   }
 
-  /** Legacy's getDisablePrint: Print only once the status begins with H. */
+  /** Legacy's getDisablePrint: Print only once the status begins with H (or is EX). */
   public static boolean printable(MarkDetailDto mark) {
-    return mark.markStatusCode() != null && mark.markStatusCode().startsWith("H");
+    return MarkEditRules.issuedFamily(mark.markStatusCode());
   }
 
   /**
    * ISSUE_MARK, district branch. mainline skipped it for a cancelled (HX) mark; here an HX
    * mark's approved (HN) amendment is still issued (HI) — cancelling approves a pending
    * amendment (see {@link MarkUpdateService#autoApprovesAmendment}) — but the mark stays HX.
+   * An expired (EX) mark is treated the same.
    */
   private void acknowledge(MarkDetailDto mark, String userId) {
     if (mark.timberMark() == null) {
       return;
     }
-    boolean cancelled = "HX".equals(mark.markStatusCode());
+    boolean cancelled = MarkEditRules.cancelled(mark.markStatusCode());
     if (cancelled && !"HN".equals(mark.outstandingAmendStatus())) {
       return;
     }

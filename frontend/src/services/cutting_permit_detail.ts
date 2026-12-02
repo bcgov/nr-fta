@@ -21,6 +21,8 @@ export interface CuttingPermitRules {
   canRescindAnytime: boolean;
   canAssignMarks: boolean;
   canSuspendBlocks: boolean;
+  /** The permit's District: administrators only. */
+  canChangeDistrict: boolean;
 }
 
 // Mirrors the backend CuttingPermitDetailDto (ca.bc.gov.nrs.fta.tenure.dto),
@@ -106,6 +108,8 @@ export interface PermitSaveRequest {
   extAppFeeWaived: string | null;
   extAppFeePaid: string | null;
   withinFibreRecoveryZone: string | null;
+  /** The District's org unit number; only an administrator may change it. */
+  forestDistrict: string | null;
 }
 
 export interface PermitCondition {

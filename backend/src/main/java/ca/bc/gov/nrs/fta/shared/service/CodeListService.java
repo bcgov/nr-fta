@@ -581,7 +581,7 @@ public class CodeListService {
    * <p>Not {@code MARK_STATUS_CODE} — that one belongs to
    * {@code TIMBER_MARK.mark_status_st}. This list backs
    * {@code PRIVATE_MARK_CERTIFICATE.private_mark_status_code} and the amendment
-   * status beside it, whose values are HN, PA, PI, DV, HI and HX.
+   * status beside it, whose values are HN, PA, PI, DV, HI, HX and EX (expired).
    */
   @Cacheable(cacheNames = CodeListCacheConfiguration.CODE_LISTS, key = "#root.methodName")
   public List<CodeOptionDto> privateMarkStatuses() {

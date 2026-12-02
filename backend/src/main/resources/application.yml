@@ -90,6 +90,12 @@ fta:
     # FTA_BATCH_CANCEL_MARK_CRON is set on the pods.
     cancel-mark:
       cron: ${FTA_BATCH_CANCEL_MARK_CRON:-}
+    # FTA_902_CP_POSTPONEMENT: puts postponed (HP) cutting permits whose latest postponement has
+    # expired back to issued (HI). Legacy never scheduled it; restored for client change #12. No
+    # e-mail (legacy e-mailed the region; the permits are logged instead). Off unless
+    # FTA_BATCH_CP_POSTPONEMENT_CRON is set on the pods.
+    cp-postponement:
+      cron: ${FTA_BATCH_CP_POSTPONEMENT_CRON:-}
 
 spring:
   # Issue Permit's upload: legacy refused files of 4 MB (4,194,304 bytes) or more with its own

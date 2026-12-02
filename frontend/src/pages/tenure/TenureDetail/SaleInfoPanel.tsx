@@ -146,7 +146,7 @@ const validate = (
   if (r.saleMethodAllowed.length > 0 && !r.saleMethodAllowed.includes(f.saleMethodCode))
     e.saleMethodCode = `Sales Method Code must be ${r.saleMethodAllowed.join(' or ')} for this File Type.`;
   need('plannedSbCatCode', r.bctsFileType, 'Planned BCTS Cat. is mandatory.');
-  need('soldSbCatCode', r.soldCatRequired, 'Sold BCTS Cat. is mandatory.');
+  need('soldSbCatCode', r.soldCatRequired, 'Advertised BCTS Cat is mandatory.');
   need('plannedSaleDate', r.bctsFileType, 'Planned Sale Date is mandatory.');
   need('tenderOpeningDate', r.tenderRequired, 'Required when not a cash sale and in an H status.');
   need('cashSaleEstVol', r.cashFieldsRequired, 'Required for this file type, status and payment.');
@@ -200,9 +200,14 @@ const NO_LISTS: Lists = {
 };
 
 /** The list, plus the stored value when the list no longer carries it (an expired code). */
+/**
+ * The list plus the record's stored code when the list does not offer it (an expired code), so
+ * the select shows it and an unchanged save keeps it. Labelled with its stored description, else
+ * "<code> (expired)".
+ */
 const withCurrent = (options: CodeOption[], code: string | null, desc: string | null) =>
   code && !options.some((o) => o.code === code)
-    ? [{ code, description: desc ?? code }, ...options]
+    ? [{ code, description: desc || `${code} (expired)` }, ...options]
     : options;
 
 const YES_NO = [
@@ -602,13 +607,13 @@ const SaleInfoPanel: FC<TenurePanelProps> = ({ tenure, canEdit }) => {
         { optional: !r.bctsFileType },
       ),
       field(
-        'Sold BCTS Cat.',
+        'Advertised BCTS Cat',
         coded(s.soldSbCatCode, s.soldSbCatDesc),
         isOpen(),
         () =>
           select(
             'soldSbCatCode',
-            'Sold BCTS Cat.',
+            'Advertised BCTS Cat',
             withCurrent(categories, s.soldSbCatCode, s.soldSbCatDesc),
           ),
         { optional: !r.soldCatRequired },

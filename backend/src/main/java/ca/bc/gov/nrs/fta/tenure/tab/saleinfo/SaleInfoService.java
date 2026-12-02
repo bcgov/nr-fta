@@ -106,8 +106,9 @@ public class SaleInfoService {
        WHERE pfu.forest_file_id = :forestFileId
       """;
 
-  // The current (most recent) AAC period's Schedule B total — CHECK_SALE_METHOD_MAND and
-  // GET_ANNUAL_RENT both read it.
+  // The current AAC period's Schedule B total — CHECK_SALE_METHOD_MAND and GET_ANNUAL_RENT both
+  // read it. Current is the latest effective date on or before today: a future-dated period
+  // applies only from its date (legacy took the latest period, future or not).
   private static final String SCHEDULE_B_SUBQUERY =
       """
       (SELECT SUM(aaa.allocation_amount)
@@ -118,7 +119,8 @@ public class SaleInfoService {
                 SELECT aac_allocation_period_id,
                        ROW_NUMBER() OVER (ORDER BY effective_date DESC) rn
                   FROM the.aac_allocation_period
-                 WHERE forest_file_id = :forestFileId)
+                 WHERE forest_file_id = :forestFileId
+                   AND effective_date <= SYSDATE)
                WHERE rn = 1))
       """;
 
@@ -362,7 +364,7 @@ public class SaleInfoService {
           cur.otherDepositCode());
       codeCheck(e, "sale-info-bcts-categories", "Planned BCTS Cat.", v.plannedSbCatCode(),
           cur.plannedSbCatCode());
-      codeCheck(e, "sale-info-bcts-categories", "Sold BCTS Cat.", v.soldSbCatCode(),
+      codeCheck(e, "sale-info-bcts-categories", "Advertised BCTS Cat", v.soldSbCatCode(),
           cur.soldSbCatCode());
       codeCheck(e, "sale-info-payment-methods", "Payment Method Code", v.paymentMethodCode(),
           cur.paymentMethodCode());

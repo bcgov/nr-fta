@@ -11,18 +11,35 @@ public final class NotesDtos {
   /**
    * One forest note ({@code THE.PROVFOREST_NOTE}).
    *
+   * @param noteId          {@code PROVFOREST_NOTE_SKEY}
    * @param entryUserid     who entered it
    * @param entryTimestamp  when (legacy shows {@code YYYY-MM-DD HH12:MI AM})
    * @param note            the text
+   * @param updateUserid    who last changed it
+   * @param updateTimestamp when
+   * @param revisionCount   {@code REVISION_COUNT}, sent back with a change
+   * @param canEdit         whether the caller may change it: its author or an Administrator
    */
-  public record NotesNoteDto(String entryUserid, LocalDateTime entryTimestamp, String note) {}
+  public record NotesNoteDto(
+      long noteId,
+      String entryUserid,
+      LocalDateTime entryTimestamp,
+      String note,
+      String updateUserid,
+      LocalDateTime updateTimestamp,
+      long revisionCount,
+      boolean canEdit) {}
 
-  /**
-   * {@code GET /api/fta/tenures/{forestFileId}/notes} — the file's notes, newest first, and
-   * whether one may be added.
-   */
-  public record NotesListDto(boolean canAdd, String addBlockedReason, List<NotesNoteDto> notes) {}
+  /** {@code GET /api/fta/tenures/{forestFileId}/notes} — the file's notes, newest first. */
+  public record NotesListDto(List<NotesNoteDto> notes) {}
 
   /** {@code POST /api/fta/tenures/{forestFileId}/notes} body. */
   public record NotesAddRequest(String note) {}
+
+  /**
+   * {@code PUT /api/fta/tenures/{forestFileId}/notes/{noteId}} body.
+   *
+   * @param revisionCount the note's revision count as loaded (the lock)
+   */
+  public record NotesUpdateRequest(String note, Long revisionCount) {}
 }

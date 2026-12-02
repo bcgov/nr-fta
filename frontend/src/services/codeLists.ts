@@ -206,7 +206,7 @@ export const getCrownLandsRegions = () => list('crown-lands-regions');
 export const getHarvestAuthStatuses = () => list('harvest-auth-statuses');
 
 /**
- * Private mark statuses (HN, PA, PI, DV, HI, HX), for the FTA500
+ * Private mark statuses (HN, PA, PI, DV, HI, HX, EX), for the FTA500
  * application/amendment list. Distinct from timber-mark statuses.
  */
 export const getPrivateMarkStatuses = () => list('private-mark-statuses');

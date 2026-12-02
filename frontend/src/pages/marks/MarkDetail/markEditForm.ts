@@ -117,6 +117,21 @@ export function toRequest(
 }
 
 /**
+ * A mark that is no longer live: HX (cancelled) or EX (expired — what the nightly
+ * FTA_520_CANCEL_MARK writes for a mark that ran out, where it used to write HX). The
+ * backend's `MarkEditRules.cancelled`.
+ */
+export const isCancelledMark = (status: string | null | undefined) =>
+  status === 'HX' || status === 'EX';
+
+/**
+ * Legacy's "issued family" — the status begins with H (HN, HI, HX…) — plus EX, which stands
+ * in for an HX. The backend's `MarkEditRules.issuedFamily`.
+ */
+export const isIssuedFamily = (status: string | null | undefined) =>
+  (status ?? '').startsWith('H') || status === 'EX';
+
+/**
  * Whether saving `form` moves the outstanding amendment's status: set on the field, or —
  * cancelling an issued mark (HI → HX) — a pending (PI) amendment approved to HN by the save.
  */
@@ -188,7 +203,7 @@ export function validate(
 
   if (rules.branch) {
     const prev = mark.markStatusCode ?? '';
-    if (prev.startsWith('H') && blank(form.markIssueDate))
+    if (isIssuedFamily(prev) && blank(form.markIssueDate))
       e.markIssueDate = `Issued is required when the status is ${prev}.`;
     if (!blank(form.markIssueDate) && !blank(form.markExpiryDate)) {
       if (form.markExpiryDate <= form.markIssueDate)

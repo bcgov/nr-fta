@@ -48,6 +48,8 @@ export interface AacData {
   /** Most recent period first. */
   rows: AacRow[];
   rules: AacRules;
+  /** The period in effect today (latest effective date on or before today); null when none. */
+  currentPeriodId: number | null;
 }
 
 /** Add or change an AAC history row (AacDtos.AacSaveRequest). */

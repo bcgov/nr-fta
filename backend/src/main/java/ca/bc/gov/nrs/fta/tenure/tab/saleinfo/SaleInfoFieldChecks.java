@@ -65,7 +65,7 @@ public final class SaleInfoFieldChecks {
       e.add("Planned BCTS Cat. is mandatory.");
     }
     if (rules.soldCatRequired() && v.soldSbCatCode() == null) {
-      e.add("Sold BCTS Cat. is mandatory.");
+      e.add("Advertised BCTS Cat is mandatory.");
     }
     if (!rules.bcts() && v.ftaBonusOffer() != null && v.ftaBonusBid() != null) {
       e.add("Only one of Bonus Bid or Bonus Offer may be entered.");
@@ -85,7 +85,7 @@ public final class SaleInfoFieldChecks {
       e.add("Planned BCTS Cat. Code of 3 is not allowed for this file type.");
     }
     if (!rules.category3Allowed() && "3".equals(v.soldSbCatCode())) {
-      e.add("Sold BCTS Cat. Code of 3 is not allowed for this file type.");
+      e.add("Advertised BCTS Cat Code of 3 is not allowed for this file type.");
     }
     if (rules.tenderRequired() && v.tenderOpeningDate() == null) {
       e.add("Tender Date is Mandatory when not Cash Sales and when in Harvesting Status.");
