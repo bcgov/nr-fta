@@ -82,6 +82,8 @@ const validate = (
   const type = f.fileClientType;
   if (!f.clientNumber) {
     e.clientName = f.clientName ? 'Pick a client from the list.' : 'Client is required.';
+  } else if (!f.clientLocnCode) {
+    e.clientLocnCode = 'Client location is required.';
   } else if (
     editing &&
     identityLocked(editing.fileClientType) &&
@@ -410,14 +412,17 @@ const AssociatedClientsPanel: FC<TenurePanelProps> = ({ tenure, canEdit, onTenur
             helperText={
               typeLocked
                 ? 'Only the location can change for a Main or Previous Licensee.'
-                : 'Pick the client and location.'
+                : 'Pick the client, then its location.'
             }
+            location="required"
             clientNumber={form.clientNumber}
             clientLocnCode={form.clientLocnCode}
             clientName={form.clientName}
             invalid={!!errors.clientName}
             invalidText={errors.clientName}
+            locationInvalidText={errors.clientLocnCode}
             disabled={saving}
+            clientDisabled={typeLocked}
             onChange={({ clientNumber, clientLocnCode, clientName }) => {
               set('clientNumber', clientNumber);
               set('clientLocnCode', clientLocnCode);

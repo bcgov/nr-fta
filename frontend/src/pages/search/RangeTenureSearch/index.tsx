@@ -404,16 +404,15 @@ const RangeTenureSearch: FC = () => {
               {codeItems(fileStatuses)}
             </Select>
 
-            <div className="fsp-search__wide-cell">
-              <ClientComboBox
-                id="rt-client"
-                clientNumber={form.clientNumber}
-                clientLocnCode={form.clientLocnCode}
-                clientName={form.clientName}
-                helperText="Pick a client, or type a name: use LastName%First Name% for the client name search"
-                onChange={(next) => setForm((prev) => ({ ...prev, ...next }))}
-              />
-            </div>
+            <ClientComboBox
+              clientClassName="fsp-search__wide-cell"
+              id="rt-client"
+              clientNumber={form.clientNumber}
+              clientLocnCode={form.clientLocnCode}
+              clientName={form.clientName}
+              helperText="Pick a client, or type a name: use LastName%First Name% for the client name search"
+              onChange={(next) => setForm((prev) => ({ ...prev, ...next }))}
+            />
 
             <Select
               id="rt-client-type"

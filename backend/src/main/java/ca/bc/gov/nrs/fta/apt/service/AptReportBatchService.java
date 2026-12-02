@@ -80,12 +80,16 @@ public class AptReportBatchService {
   }
 
   /**
-   * APTR011's list, as its form builds it: one unit per name, sorted by name, only the TSAs
-   * (the units whose name includes "TSA").
+   * APTR011's list, as its form builds it: the TSAs (the units whose name includes "TSA")
+   * active on the report date, one unit per name, sorted by name. An inactive TSA would only
+   * produce an empty PDF, as the report itself shows only units active on its date.
    */
   static List<Item> tsaItems(List<AptManagementUnitDto> all, LocalDate reportDate) {
     Map<String, AptManagementUnitDto> byName = new LinkedHashMap<>();
     for (AptManagementUnitDto u : all) {
+      if (!activeOn(u, reportDate)) {
+        continue;
+      }
       byName.putIfAbsent(u.mgmtUnitName() == null ? "#" + u.id() : u.mgmtUnitName(), u);
     }
     return byName.values().stream()
@@ -94,6 +98,20 @@ public class AptReportBatchService {
         .map(u -> new Item(u.mgmtUnitName(), new AptReportParams(reportDate, u.id(), null)))
         .toList();
   }
+
+  /**
+   * Whether a unit is active on {@code date}, by the reports' own test: status {@code ACT}, or
+   * a status (such as {@code CAN}) that only takes effect after the date.
+   */
+  static boolean activeOn(AptManagementUnitDto u, LocalDate date) {
+    if (ACTIVE.equals(u.mgmtUnitStatusSt())) {
+      return true;
+    }
+    return u.statusEffectiveDate() != null && date != null && u.statusEffectiveDate().isAfter(date);
+  }
+
+  /** {@code APT_MANAGEMENT_UNITS.MGMT_UNIT_STATUS_ST} of a unit in use. */
+  private static final String ACTIVE = "ACT";
 
   /** APTR012's and APTR013's list: every current region, labelled as the form labels it. */
   static List<Item> regionItems(List<AptOrgUnitDto> regions, LocalDate reportDate) {

@@ -2,6 +2,7 @@ package ca.bc.gov.nrs.fta.shared.service;
 
 import ca.bc.gov.nrs.fta.shared.csv.CsvStreamingJdbc;
 import ca.bc.gov.nrs.fta.shared.csv.CsvWriter;
+import ca.bc.gov.nrs.fta.shared.dto.ClientLocationDto;
 import ca.bc.gov.nrs.fta.shared.dto.ClientSearchDto;
 import ca.bc.gov.nrs.fta.shared.dto.PagedResponse;
 import ca.bc.gov.nrs.fta.shared.sql.ClientNameSql;
@@ -247,7 +248,9 @@ public class ClientSearchService {
 
   /**
    * The type-ahead behind every forest client autocomplete: up to {@code limit}
-   * client/location rows whose number or name contains what the user has typed.
+   * clients whose number or name contains what the user has typed — one row per
+   * client, its location columns null. The client's locations are a separate pick
+   * ({@link #locations}), offered once a client is chosen.
    *
    * <p>All digits is read as a client number, anything else as a name — rather
    * than OR-ing both. Both are contains matches, so "PLYWOOD" finds
@@ -273,25 +276,76 @@ public class ClientSearchService {
         .addValue("limit", limit);
 
     String column = byNumber ? "t2.client_number" : "t2.client_name";
-    String predicate = " WHERE " + column + " LIKE '%' || :typed || '%'\n";
+    String predicate = " WHERE " + column + " LIKE '%' || :typed || '%'\n"
+        + "   AND EXISTS (SELECT 1 FROM the.client_location t3"
+        + " WHERE t3.client_number = t2.client_number)\n";
     String orderBy = " ORDER BY CASE WHEN " + column + " LIKE :typed || '%' THEN 0 ELSE 1 END,\n"
-        + "          t2.client_name, t2.client_number, t3.client_locn_code\n";
+        + "          t2.client_name, t2.client_number\n";
 
     return jdbc.query(
-        SELECT_COLUMNS + SUGGEST_FROM + predicate + orderBy + " FETCH FIRST :limit ROWS ONLY",
+        SUGGEST_COLUMNS + SUGGEST_FROM + predicate + orderBy + " FETCH FIRST :limit ROWS ONLY",
         params,
         ROW_MAPPER);
   }
 
   /**
-   * The suggest query's tables. Same three as the search, minus its predicates —
-   * a type-ahead filters on one typed value, not the screen's five criteria.
+   * The suggest query's columns: {@link #SELECT_COLUMNS} for one row per client. A client
+   * may hold more than one acronym, so the first is taken rather than joined; the location
+   * columns are null, as a location is picked separately.
+   */
+  private static final String SUGGEST_COLUMNS =
+      """
+      SELECT t2.client_number                              AS client_number,
+             t1.client_acronym                             AS client_acronym,
+             NVL(t1.client_acronym, t2.client_number)      AS display_client_number,
+      """
+          + "       " + ClientNameSql.displayName("t2") + " AS client_name,\n"
+          + """
+             t2.legal_first_name                           AS legal_first_name,
+             t2.legal_middle_name                          AS legal_middle_name,
+             CAST(NULL AS VARCHAR2(2))                     AS client_locn_code,
+             CAST(NULL AS VARCHAR2(40))                    AS client_locn_name,
+             CAST(NULL AS VARCHAR2(30))                    AS city,
+             t2.client_status_code                         AS client_status_code
+      """;
+
+  /**
+   * Every location of one client, in location-code order, for the location field beside a
+   * picked client. Expired locations are included and flagged: a search may need to find
+   * files held at one, and a form's own checks decide whether one may be used.
+   *
+   * @param clientNumber the picked client's number; anything not 1–8 digits returns nothing
+   */
+  public List<ClientLocationDto> locations(String clientNumber) {
+    if (clientNumber == null || !clientNumber.trim().matches("\\d{1,8}")) {
+      return List.of();
+    }
+    return jdbc.query(
+        """
+        SELECT client_locn_code, client_locn_name, city, locn_expired_ind
+          FROM the.client_location
+         WHERE client_number = :clientNumber
+         ORDER BY client_locn_code
+        """,
+        new MapSqlParameterSource("clientNumber", clientNumber.trim()),
+        (rs, n) -> new ClientLocationDto(
+            rs.getString("client_locn_code"),
+            rs.getString("client_locn_name"),
+            rs.getString("city"),
+            "Y".equals(rs.getString("locn_expired_ind"))));
+  }
+
+  /**
+   * The suggest query's tables: the client and its first acronym. Locations are only
+   * required to exist; a type-ahead filters on one typed value, not the screen's five
+   * criteria.
    */
   private static final String SUGGEST_FROM =
       """
         FROM the.forest_client t2
-        JOIN the.client_location t3    ON t3.client_number = t2.client_number
-        LEFT JOIN the.client_acronym t1 ON t1.client_number = t2.client_number
+        LEFT JOIN (SELECT client_number, MIN(client_acronym) AS client_acronym
+                     FROM the.client_acronym
+                    GROUP BY client_number) t1 ON t1.client_number = t2.client_number
       """;
 
   private static MapSqlParameterSource criteria(

@@ -1,5 +1,7 @@
 import { Search as SearchIcon } from '@carbon/icons-react';
 import {
+  Accordion,
+  AccordionItem,
   Button,
   Checkbox,
   DataTable,
@@ -123,6 +125,17 @@ const TimberMarkSearch: FC = () => {
   const [form, setForm] = useSessionState<TimbermarkSearchParams>(
     'fta.search.timberMark.form',
     EMPTY_FORM,
+  );
+  // The private mark criteria start folded, unless a restored search already uses them.
+  const [privateOpen, setPrivateOpen] = useState(
+    () =>
+      !!(
+        form.landDistrict ||
+        form.primaryId ||
+        form.primaryDetail ||
+        form.amendDateFrom ||
+        form.amendDateTo
+      ),
   );
   const [lastSearch, setLastSearch] = useSessionState<LastSearch<TimbermarkSearchParams> | null>(
     'fta.search.timberMark.last',
@@ -427,15 +440,14 @@ const TimberMarkSearch: FC = () => {
               {codeItems(markStatuses)}
             </Select>
 
-            <div className="fsp-search__wide-cell">
-              <ClientComboBox
-                id="tm-client"
-                clientNumber={form.clientNumber}
-                clientLocnCode={form.clientLocnCode}
-                clientName={form.clientName}
-                onChange={(next) => setForm((prev) => ({ ...prev, ...next }))}
-              />
-            </div>
+            <ClientComboBox
+              clientClassName="fsp-search__wide-cell"
+              id="tm-client"
+              clientNumber={form.clientNumber}
+              clientLocnCode={form.clientLocnCode}
+              clientName={form.clientName}
+              onChange={(next) => setForm((prev) => ({ ...prev, ...next }))}
+            />
 
             <Select
               id="tm-client-type"
@@ -566,110 +578,116 @@ const TimberMarkSearch: FC = () => {
               />
             </DatePicker>
 
-            {/* Boxed like legacy's Private Mark panel, so these read as one group. */}
-            <fieldset className="fsp-search__section">
-              <legend className="fsp-search__section-legend">Private mark criteria</legend>
-              <div className="fsp-search__field-grid">
-                <TextInput
-                  id="tm-certificate"
-                  className="fsp-search__row-start"
-                  labelText="Certificate"
-                  value={form.certificate ?? ''}
-                  onChange={(e) => set('certificate', e.target.value)}
-                  maxLength={6}
-                  autoComplete="off"
-                />
+            <TextInput
+              id="tm-certificate"
+              className="fsp-search__row-start"
+              labelText="Certificate"
+              value={form.certificate ?? ''}
+              onChange={(e) => set('certificate', e.target.value)}
+              maxLength={6}
+              autoComplete="off"
+            />
 
-                <Select
-                  id="tm-land-district"
-                  labelText="Land district"
-                  value={form.landDistrict ?? ''}
-                  onChange={(e) => set('landDistrict', e.target.value)}
-                >
-                  <SelectItem value="" text="Any" />
-                  {codeItems(landDistricts)}
-                </Select>
+            <div className="fsp-search__check-cell">
+              <Checkbox
+                id="tm-private-only"
+                labelText="Only private marks"
+                checked={form.privateMarkOnlyInd === 'Y'}
+                onChange={(_e, { checked }) => set('privateMarkOnlyInd', checked ? 'Y' : '')}
+              />
+            </div>
 
-                <Select
-                  id="tm-primary-id"
-                  labelText="Primary ID"
-                  value={form.primaryId ?? ''}
-                  onChange={(e) => set('primaryId', e.target.value)}
-                >
-                  <SelectItem value="" text="Any" />
-                  {codeItems(primaryIds)}
-                </Select>
+            {/* Legacy's Private Mark panel, folded away until wanted; opens on its own when a
+                restored search uses it. */}
+            <Accordion className="fsp-search__collapsible" align="start">
+              <AccordionItem
+                title="Private mark criteria"
+                open={privateOpen}
+                onHeadingClick={({ isOpen }) => setPrivateOpen(isOpen)}
+              >
+                <div className="fsp-search__field-grid">
+                  <Select
+                    id="tm-land-district"
+                    labelText="Land district"
+                    value={form.landDistrict ?? ''}
+                    onChange={(e) => set('landDistrict', e.target.value)}
+                  >
+                    <SelectItem value="" text="Any" />
+                    {codeItems(landDistricts)}
+                  </Select>
 
-                <TextInput
-                  id="tm-primary-detail"
-                  labelText="Primary detail"
-                  value={form.primaryDetail ?? ''}
-                  onChange={(e) => set('primaryDetail', e.target.value)}
-                  maxLength={40}
-                  autoComplete="off"
-                />
+                  <Select
+                    id="tm-primary-id"
+                    labelText="Primary ID"
+                    value={form.primaryId ?? ''}
+                    onChange={(e) => set('primaryId', e.target.value)}
+                  >
+                    <SelectItem value="" text="Any" />
+                    {codeItems(primaryIds)}
+                  </Select>
 
-                {/* Amended Date is stamped when an amendment such as a renewal is approved, so it
+                  <TextInput
+                    id="tm-primary-detail"
+                    labelText="Primary detail"
+                    value={form.primaryDetail ?? ''}
+                    onChange={(e) => set('primaryDetail', e.target.value)}
+                    maxLength={40}
+                    autoComplete="off"
+                  />
+
+                  {/* Amended Date is stamped when an amendment such as a renewal is approved, so it
                     finds a mark renewed in a period without knowing when it was first issued. */}
-                <DatePicker
-                  datePickerType="single"
-                  dateFormat="Y-m-d"
-                  className="fsp-search__row-start"
-                  value={form.amendDateFrom ? [form.amendDateFrom] : []}
-                  onChange={(dates) =>
-                    set('amendDateFrom', dates[0] ? dates[0].toISOString().slice(0, 10) : '')
-                  }
-                >
-                  <DatePickerInput
-                    id="tm-amend-from"
-                    labelText="Amended date from"
-                    placeholder="YYYY-MM-DD"
-                    pattern={TYPED_DATE_PATTERN}
-                    onChange={(e) => {
-                      const text = e.target.value;
-                      if (text.trim() === '') set('amendDateFrom', '');
-                      else {
-                        const typed = parseTypedDate(text);
-                        if (typed) set('amendDateFrom', typed);
-                      }
-                    }}
-                  />
-                </DatePicker>
+                  <DatePicker
+                    datePickerType="single"
+                    dateFormat="Y-m-d"
+                    className="fsp-search__row-start"
+                    value={form.amendDateFrom ? [form.amendDateFrom] : []}
+                    onChange={(dates) =>
+                      set('amendDateFrom', dates[0] ? dates[0].toISOString().slice(0, 10) : '')
+                    }
+                  >
+                    <DatePickerInput
+                      id="tm-amend-from"
+                      labelText="Amended date from"
+                      placeholder="YYYY-MM-DD"
+                      pattern={TYPED_DATE_PATTERN}
+                      onChange={(e) => {
+                        const text = e.target.value;
+                        if (text.trim() === '') set('amendDateFrom', '');
+                        else {
+                          const typed = parseTypedDate(text);
+                          if (typed) set('amendDateFrom', typed);
+                        }
+                      }}
+                    />
+                  </DatePicker>
 
-                <DatePicker
-                  datePickerType="single"
-                  dateFormat="Y-m-d"
-                  value={form.amendDateTo ? [form.amendDateTo] : []}
-                  onChange={(dates) =>
-                    set('amendDateTo', dates[0] ? dates[0].toISOString().slice(0, 10) : '')
-                  }
-                >
-                  <DatePickerInput
-                    id="tm-amend-to"
-                    labelText="Amended date to"
-                    placeholder="YYYY-MM-DD"
-                    pattern={TYPED_DATE_PATTERN}
-                    onChange={(e) => {
-                      const text = e.target.value;
-                      if (text.trim() === '') set('amendDateTo', '');
-                      else {
-                        const typed = parseTypedDate(text);
-                        if (typed) set('amendDateTo', typed);
-                      }
-                    }}
-                  />
-                </DatePicker>
-
-                <div className="fsp-search__full-cell">
-                  <Checkbox
-                    id="tm-private-only"
-                    labelText="Only private marks"
-                    checked={form.privateMarkOnlyInd === 'Y'}
-                    onChange={(_e, { checked }) => set('privateMarkOnlyInd', checked ? 'Y' : '')}
-                  />
+                  <DatePicker
+                    datePickerType="single"
+                    dateFormat="Y-m-d"
+                    value={form.amendDateTo ? [form.amendDateTo] : []}
+                    onChange={(dates) =>
+                      set('amendDateTo', dates[0] ? dates[0].toISOString().slice(0, 10) : '')
+                    }
+                  >
+                    <DatePickerInput
+                      id="tm-amend-to"
+                      labelText="Amended date to"
+                      placeholder="YYYY-MM-DD"
+                      pattern={TYPED_DATE_PATTERN}
+                      onChange={(e) => {
+                        const text = e.target.value;
+                        if (text.trim() === '') set('amendDateTo', '');
+                        else {
+                          const typed = parseTypedDate(text);
+                          if (typed) set('amendDateTo', typed);
+                        }
+                      }}
+                    />
+                  </DatePicker>
                 </div>
-              </div>
-            </fieldset>
+              </AccordionItem>
+            </Accordion>
 
             <div className="fsp-search__sort-cell">
               <RadioButtonGroup

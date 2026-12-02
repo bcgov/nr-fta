@@ -91,6 +91,7 @@ class RangeAuthorizationRulesTest {
     "GET, /api/fta/code-lists/range-zones, " + DISTRICT + ", 404",
     "GET, /api/fta/org-unit-default, " + DISTRICT + ", 404",
     "GET, /api/fta/clients/suggest, " + DISTRICT + ", 404",
+    "GET, /api/fta/clients/00012345/locations, " + DISTRICT + ", 404",
     "POST, /api/fta/users/resolve, " + DISTRICT + ", 404",
     // ...and those reads stay open to the roles that had them.
     "GET, /api/fta/tenures/F1/notes, " + TIMBER_MARK + ", 404",

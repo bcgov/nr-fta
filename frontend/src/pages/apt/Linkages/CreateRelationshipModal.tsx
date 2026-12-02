@@ -103,6 +103,7 @@ const CreateRelationshipModal: FC<Props> = ({ open, onClose, onCreated }) => {
           key={`parent-${round}`}
           id="apt-link-parent"
           inDialog
+          location="none"
           titleText="Parent corporation"
           helperText="The corporation that controls the subsidiary."
           clientNumber={parent.clientNumber}
@@ -117,6 +118,7 @@ const CreateRelationshipModal: FC<Props> = ({ open, onClose, onCreated }) => {
           key={`child-${round}`}
           id="apt-link-child"
           inDialog
+          location="none"
           titleText="Subsidiary corporation"
           helperText="The corporation the parent controls."
           clientNumber={child.clientNumber}

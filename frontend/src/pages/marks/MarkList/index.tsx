@@ -295,16 +295,15 @@ const MarkList: FC = () => {
               autoComplete="off"
             />
 
-            <div className="fsp-search__wide-cell">
-              <ClientComboBox
-                id="mk-holder"
-                titleText="Client / holder"
-                clientNumber={form.clientNumber}
-                clientLocnCode={form.clientLocnCode}
-                clientName={form.clientName}
-                onChange={(next) => setForm((prev) => ({ ...prev, ...next }))}
-              />
-            </div>
+            <ClientComboBox
+              clientClassName="fsp-search__wide-cell"
+              id="mk-holder"
+              titleText="Client / holder"
+              clientNumber={form.clientNumber}
+              clientLocnCode={form.clientLocnCode}
+              clientName={form.clientName}
+              onChange={(next) => setForm((prev) => ({ ...prev, ...next }))}
+            />
 
             <Select
               id="mk-status"

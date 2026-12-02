@@ -89,6 +89,7 @@ const RangeClientsPanel: FC<RangePanelProps> = ({ tenure, canEdit, onTenureChang
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<Form>(EMPTY);
   const [clientError, setClientError] = useState<string | undefined>();
+  const [locationError, setLocationError] = useState<string | undefined>();
   const [startError, setStartError] = useState<string | undefined>();
   const [got, setGot] = useState<Got | null>(null);
   const [getting, setGetting] = useState(false);
@@ -98,6 +99,7 @@ const RangeClientsPanel: FC<RangePanelProps> = ({ tenure, canEdit, onTenureChang
   const openDialog = () => {
     setForm(EMPTY);
     setClientError(undefined);
+    setLocationError(undefined);
     setStartError(undefined);
     setGot(null);
     setOpen(true);
@@ -108,8 +110,12 @@ const RangeClientsPanel: FC<RangePanelProps> = ({ tenure, canEdit, onTenureChang
   };
 
   const get = async () => {
-    if (!form.clientNumber || !form.clientLocnCode) {
+    if (!form.clientNumber) {
       setClientError('Client Number is mandatory.');
+      return;
+    }
+    if (!form.clientLocnCode) {
+      setLocationError('Client Location is mandatory.');
       return;
     }
     setGetting(true);
@@ -295,26 +301,28 @@ const RangeClientsPanel: FC<RangePanelProps> = ({ tenure, canEdit, onTenureChang
       >
         <Stack gap={5}>
           <div className="detail-dialog__grid">
-            <div className="detail-dialog__full">
-              <ClientComboBox
-                id="range-client-picker"
-                inDialog
-                titleText="Client"
-                helperText="Pick the client and location."
-                clientNumber={form.clientNumber}
-                clientLocnCode={form.clientLocnCode}
-                clientName={form.clientName}
-                invalid={!!clientError}
-                invalidText={clientError}
-                disabled={busy}
-                onChange={({ clientNumber, clientLocnCode, clientName }) => {
-                  setForm((prev) => ({ ...prev, clientNumber, clientLocnCode, clientName }));
-                  setClientError(undefined);
-                  // Save is for the client Get showed.
-                  setGot(null);
-                }}
-              />
-            </div>
+            <ClientComboBox
+              id="range-client-picker"
+              clientClassName="detail-dialog__full"
+              inDialog
+              titleText="Client"
+              helperText="Pick the client, then its location."
+              location="required"
+              clientNumber={form.clientNumber}
+              clientLocnCode={form.clientLocnCode}
+              clientName={form.clientName}
+              invalid={!!clientError}
+              invalidText={clientError}
+              locationInvalidText={locationError}
+              disabled={busy}
+              onChange={({ clientNumber, clientLocnCode, clientName }) => {
+                setForm((prev) => ({ ...prev, clientNumber, clientLocnCode, clientName }));
+                setClientError(undefined);
+                setLocationError(undefined);
+                // Save is for the client Get showed.
+                setGot(null);
+              }}
+            />
             {dateInput('start', 'Licensee Start Date')}
             {dateInput('end', 'Previous Licensee End Date (optional)')}
           </div>

@@ -41,9 +41,9 @@ in the profile panel at the top right.
      **HVA ID** (not both).
    - otherwise, at least two criteria, one of which is **District**.
 3. Narrow the search further with **File type**, **Cutting permit status**,
-   **Client**, **Client type**, **Management unit**, **Salvage type**,
-   **Zone**, and the **Date ranges** (**Issue date from/to**, **Expiry date
-   from/to**).
+   **Client**, **Client location**, **Client type**, **Management unit**,
+   **Salvage type**, **Zone**, and the **Date ranges** (**Issue date
+   from/to**, **Expiry date from/to**).
 4. Choose a **Sort by** order (**District**, **Client name** or **File
    type**) and select **Search**.
 
@@ -53,7 +53,9 @@ in the profile panel at the top right.
 or lower case. In **Client**, type at least three characters of a client
 number or name and pick from the list; it lists clients with that text
 anywhere in their number or name. Searching without picking matches every
-client whose name contains the text.
+client whose name contains the text. **Client location** opens once you've
+picked a client and lists only that client's locations; leave it at **Any
+location** to match all of them.
 
 The results list each permit's **District**, **Client name**, **Client
 number**, **File type**, **File ID**, **Cutting permit** and **Timber mark**.
@@ -266,9 +268,9 @@ The blocks move to status **HS** and FTA returns you to the permit.
 
 1. Select **Search › Cut Blocks**.
 2. Enter any of **District**, **Zone**, **File ID**, **Cutting permit**,
-   **Timber mark**, **Cut block**, **Client**, **Block status**, **Managed by
-   file**, **Managed by cutting permit** (needs a **Managed by file**), and
-   **Harvest date from/to**.
+   **Timber mark**, **Cut block**, **Client**, **Client location**, **Block
+   status**, **Managed by file**, **Managed by cutting permit** (needs a
+   **Managed by file**), and **Harvest date from/to**.
 3. Choose a **Sort by** order (**District**, **Client name** or **File ID**)
    and select **Search**.
 

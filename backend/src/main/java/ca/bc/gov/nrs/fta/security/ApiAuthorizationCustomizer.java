@@ -52,8 +52,8 @@ import org.springframework.stereotype.Component;
  *   <li><strong>FTA_RANGE_DISTRICT_ADMIN</strong> — an allow-list of reads: range tenure and range
  *       unit search and detail, the range tenure page's shared tabs (910 associated files, 920
  *       associated clients, 950x tenure application, 970 notes), code lists, the default org unit,
- *       the client type-ahead and display names. Which range files it may edit (its districts) is
- *       {@link LoggedUserHelper#mayEditRangeDistrict}</li>
+ *       the client type-ahead and locations, and display names. Which range files it may edit
+ *       (its districts) is {@link LoggedUserHelper#mayEditRangeDistrict}</li>
  *   <li><strong>FTA_RANGE_HEADQUARTERS_ADMIN</strong> — the same reads, plus the range admin and billing
  *       screens under {@code /api/fta/admin/**}: range zones (631), archive tenures (640), billing
  *       (680/685/686/690/695) and rates (699), in every district</li>
@@ -377,6 +377,20 @@ public class ApiAuthorizationCustomizer implements
             RoleConstants.RANGE_HEADQUARTERS_AUTHORITY,
             RoleConstants.RANGE_DISTRICT_AUTHORITY,
             RoleConstants.APT_AUTHORITY);
+
+    // A picked client's locations, for the location field beside the client field: every role
+    // that reads FTA. Not APT, whose Create relationship links clients, not locations.
+    authorize
+        .requestMatchers(HttpMethod.GET, "/api/fta/clients/*/locations")
+        .hasAnyAuthority(
+            RoleConstants.ADMIN_AUTHORITY,
+            RoleConstants.VIEWER_AUTHORITY,
+            RoleConstants.TIMBER_MARK_HEADQUARTERS_AUTHORITY,
+            RoleConstants.TIMBER_MARK_DISTRICT_AUTHORITY,
+            RoleConstants.HARVEST_AUTH_SENIOR_AUTHORITY,
+            RoleConstants.HARVEST_AUTH_DISTRICT_AUTHORITY,
+            RoleConstants.RANGE_HEADQUARTERS_AUTHORITY,
+            RoleConstants.RANGE_DISTRICT_AUTHORITY);
 
     // The FTA008 Application Metrics Export, a cutting permit application report: FTA_ADMIN and
     // the two harvest authorization roles only. Must appear BEFORE the generic GET /api/** rule.
