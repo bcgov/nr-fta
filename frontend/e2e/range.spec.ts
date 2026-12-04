@@ -9,7 +9,7 @@ test('a range tenure opens from search, with every tab loading', async ({ page }
   await openFirstResult(page, '#rt-org-unit', () => chooseOption(page, '#rt-status'));
   await expect(page).toHaveURL(/\/range\/[^/]+$/);
   await settled(page);
-  // Legacy FtaRangeTabs, in its order and with its labels.
+  // Legacy FtaRangeTabs, in its order and with its labels, then History (not in legacy).
   expect(await walkTabs(page, 'Range tenure sections')).toEqual([
     'Tenure',
     'Assoc. Files',
@@ -18,6 +18,7 @@ test('a range tenure opens from search, with every tab loading', async ({ page }
     'Notes',
     'Range Usage',
     'Assoc. Land Base',
+    'History',
   ]);
 
   // The usage history is Range Usage's View History window, as in legacy FTA613R.
