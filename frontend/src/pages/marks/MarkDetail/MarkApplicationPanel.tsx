@@ -31,6 +31,7 @@ import {
   type ManagementUnit,
 } from '@/services/codeLists';
 import {
+  approvedAmendmentCount,
   getMarkSnapshot,
   getNextTimberMark,
   skipTimberMark,
@@ -753,7 +754,7 @@ const MarkApplicationPanel: FC<Props> = ({
       () => select('amendStatusCode', 'Amendment Status', amendOptions),
     ),
     { label: 'Amended Date', value: date(shownAmendDate(mark)) },
-    { label: 'Amendment Count', value: mark.amendments.length },
+    { label: 'Amendment Count', value: approvedAmendmentCount(mark) },
   ];
 
   const locationOpen = open(rules?.location);
