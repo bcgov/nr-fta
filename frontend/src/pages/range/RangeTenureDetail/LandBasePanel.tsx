@@ -327,7 +327,7 @@ const LandBasePanel: FC<RangePanelProps> = ({ tenure, canEdit, onTenureChanged }
               <div className="detail-dialog__full">
                 {field('description', 'description', 'Legal Description', 255)}
               </div>
-              {field('rangeLandBasePid', 'pid', 'PID (optional)', 9)}
+              {field('rangeLandBasePid', 'pid', editing ? 'PID (optional)' : 'PID', 9)}
               {field('rangeLandBaseId', 'id', 'ID # (optional)', 50)}
               <Select
                 id="land-base-type"

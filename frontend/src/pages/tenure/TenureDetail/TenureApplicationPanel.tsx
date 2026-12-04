@@ -126,10 +126,16 @@ const rowKey = (r: TenureAppRow, i: number) =>
  * Allowed for an approved or issued application. The Prof Dec flag opens the
  * application's professional declarations.
  */
-const TenureApplicationPanel: FC<SharedTenurePanelProps> = ({
+interface TenureApplicationPanelProps extends SharedTenurePanelProps {
+  /** Drop the Actions column (Issue permit, Professional declaration): the range tenure page. */
+  hideActions?: boolean;
+}
+
+const TenureApplicationPanel: FC<TenureApplicationPanelProps> = ({
   tenure,
   canEdit,
   onTenureChanged,
+  hideActions = false,
 }) => {
   const forestFileId = tenure.forestFileId;
   const { display } = useNotification();
@@ -295,6 +301,7 @@ const TenureApplicationPanel: FC<SharedTenurePanelProps> = ({
       'Submitted by',
       'Org',
       'Application ID',
+      'SNC',
       ...(cols.status ? ['Status'] : []),
       ...(cols.applicationType ? ['Type'] : []),
       'Description',
@@ -311,7 +318,6 @@ const TenureApplicationPanel: FC<SharedTenurePanelProps> = ({
       'Decision date',
       'Issue date',
       'Rejected / issued by',
-      'SNC',
       'Exhibit A',
       'Prof dec',
     ];
@@ -323,13 +329,16 @@ const TenureApplicationPanel: FC<SharedTenurePanelProps> = ({
               {headers.map((h) => (
                 <TableHeader key={h}>{h}</TableHeader>
               ))}
-              <TableHeader>Actions</TableHeader>
+              {!hideActions && <TableHeader>Actions</TableHeader>}
             </TableRow>
           </TableHead>
           <TableBody>
             {rows.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={headers.length + 1} className="fsp-info__empty-cell">
+                <TableCell
+                  colSpan={headers.length + (hideActions ? 0 : 1)}
+                  className="fsp-info__empty-cell"
+                >
                   No spatial submissions for this tenure.
                 </TableCell>
               </TableRow>
@@ -343,6 +352,23 @@ const TenureApplicationPanel: FC<SharedTenurePanelProps> = ({
                   </TableCell>
                   <TableCell title={r.orgUnitName ?? undefined}>{dash(r.orgUnitCode)}</TableCell>
                   <TableCell>{dash(r.tenureAppId)}</TableCell>
+                  <TableCell>
+                    {/* Legacy 950x: an SNC link to the application's status request. */}
+                    {!r.clearanceStatusRequestUri ? (
+                      '—'
+                    ) : sncUrl(r.clearanceStatusRequestUri) ? (
+                      <a
+                        href={sncUrl(r.clearanceStatusRequestUri) ?? undefined}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        SNC
+                      </a>
+                    ) : (
+                      // No SNC URL configured for this environment: the request exists, unlinked.
+                      'SNC'
+                    )}
+                  </TableCell>
                   {cols.status && (
                     <TableCell>
                       {r.statusCode ? (
@@ -383,23 +409,6 @@ const TenureApplicationPanel: FC<SharedTenurePanelProps> = ({
                   <TableCell>
                     <UserName userId={r.decidedBy} />
                   </TableCell>
-                  <TableCell>
-                    {/* Legacy 950x: an SNC link to the application's status request. */}
-                    {!r.clearanceStatusRequestUri ? (
-                      '—'
-                    ) : sncUrl(r.clearanceStatusRequestUri) ? (
-                      <a
-                        href={sncUrl(r.clearanceStatusRequestUri) ?? undefined}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        SNC
-                      </a>
-                    ) : (
-                      // No SNC URL configured for this environment: the request exists, unlinked.
-                      'SNC'
-                    )}
-                  </TableCell>
                   <TableCell>{yesNo(r.exhibitAImage)}</TableCell>
                   <TableCell>
                     {r.professionalDeclaration ? (
@@ -415,25 +424,27 @@ const TenureApplicationPanel: FC<SharedTenurePanelProps> = ({
                       'No'
                     )}
                   </TableCell>
-                  <TableCell>
-                    <OverflowMenu
-                      size="sm"
-                      flipped
-                      iconDescription={`Application ${r.tenureAppId ?? ''} actions`}
-                    >
-                      <OverflowMenuItem
-                        itemText="Issue permit"
-                        disabled={!canEdit || !r.issuePermitAllowed}
-                        title={canEdit ? (r.issuePermitReason ?? undefined) : undefined}
-                        onClick={() => openIssue(r)}
-                      />
-                      <OverflowMenuItem
-                        itemText="Professional declaration"
-                        disabled={!r.professionalDeclaration}
-                        onClick={() => openProfDec(r)}
-                      />
-                    </OverflowMenu>
-                  </TableCell>
+                  {!hideActions && (
+                    <TableCell>
+                      <OverflowMenu
+                        size="sm"
+                        flipped
+                        iconDescription={`Application ${r.tenureAppId ?? ''} actions`}
+                      >
+                        <OverflowMenuItem
+                          itemText="Issue permit"
+                          disabled={!canEdit || !r.issuePermitAllowed}
+                          title={canEdit ? (r.issuePermitReason ?? undefined) : undefined}
+                          onClick={() => openIssue(r)}
+                        />
+                        <OverflowMenuItem
+                          itemText="Professional declaration"
+                          disabled={!r.professionalDeclaration}
+                          onClick={() => openProfDec(r)}
+                        />
+                      </OverflowMenu>
+                    </TableCell>
+                  )}
                 </TableRow>
               ))
             )}

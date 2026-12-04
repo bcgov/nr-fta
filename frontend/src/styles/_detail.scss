@@ -469,3 +469,10 @@
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+
+// The range History tab's list of field changes under an event.
+.range-history__changes {
+  margin-block-start: 0.25rem;
+  padding-inline-start: 1rem;
+  list-style: disc;
+}

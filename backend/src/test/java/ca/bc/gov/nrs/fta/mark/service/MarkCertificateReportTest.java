@@ -98,4 +98,23 @@ class MarkCertificateReportTest {
     assertThat(MarkCertificateReport.longDate(LocalDate.of(2021, 4, 23)))
         .isEqualTo("23rd day of April, 2021.");
   }
+
+  @Test
+  void anApprovedAmendmentIsSignedByItsApproverOnEveryPrint() {
+    assertThat(MarkCertificateReport.signer("OLDSIGNER", "IDIR\\HQUSER", "HN"))
+        .isEqualTo("IDIR\\HQUSER");
+    assertThat(MarkCertificateReport.signer("OLDSIGNER", "IDIR\\HQUSER", "HI"))
+        .isEqualTo("IDIR\\HQUSER");
+  }
+
+  @Test
+  void withoutAnApprovedAmendmentTheRecordedSignerSigns() {
+    assertThat(MarkCertificateReport.signer("IDIR\\ISSUER", null, null))
+        .isEqualTo("IDIR\\ISSUER");
+    // Disallowing records its user as the amending one; they don't sign.
+    assertThat(MarkCertificateReport.signer("IDIR\\ISSUER", "IDIR\\HQUSER", "DV"))
+        .isEqualTo("IDIR\\ISSUER");
+    assertThat(MarkCertificateReport.signer("IDIR\\ISSUER", " ", "HI"))
+        .isEqualTo("IDIR\\ISSUER");
+  }
 }

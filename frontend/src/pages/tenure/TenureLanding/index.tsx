@@ -31,9 +31,10 @@ const TenureLanding: FC = () => {
   const [addOpen, setAddOpen] = useState(false);
   const closeAdd = () => {
     setAddOpen(false);
-    // A range role, which opens Add New Tenure but not the Tenure List, goes back to Welcome.
+    // A range role, which adds tenures from Range Tenure Search and has no Tenure List, goes
+    // back there.
     if (onAddRoute)
-      navigate(isPathAllowedForUser(user, '/tenures') ? '/tenures' : '/welcome', {
+      navigate(isPathAllowedForUser(user, '/tenures') ? '/tenures' : '/search/range-tenure', {
         replace: true,
       });
   };

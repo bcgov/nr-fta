@@ -5,6 +5,7 @@ import {
   Folders,
   Map as MapIcon,
   Notebook,
+  RecentlyViewed,
   TableOfContents,
   UserMultiple,
 } from '@carbon/icons-react';
@@ -29,6 +30,7 @@ import { getRangeTenureDetail } from '@/services/range_tenure_detail';
 import { exportRangeTenureFile } from '@/services/rangeTenureExport';
 
 import { dash, statusTagType, yesNo } from './format';
+import HistoryPanel from './HistoryPanel';
 import LandBasePanel from './LandBasePanel';
 import RangeClientsPanel from './RangeClientsPanel';
 import RangeUsagePanel from './RangeUsagePanel';
@@ -69,11 +71,13 @@ const TABS: RangeTab[] = [
   {
     label: 'Tenure Appl.',
     icon: DocumentTasks,
-    render: ({ shared }) => <TenureApplicationPanel {...shared} />,
+    render: ({ shared }) => <TenureApplicationPanel {...shared} hideActions />,
   },
   { label: 'Notes', icon: Notebook, render: ({ shared }) => <TenureNotesPanel {...shared} /> },
   { label: 'Range Usage', icon: Calendar, render: ({ range }) => <RangeUsagePanel {...range} /> },
   { label: 'Assoc. Land Base', icon: MapIcon, render: ({ range }) => <LandBasePanel {...range} /> },
+  // Not in legacy: what the database records about the file's past.
+  { label: 'History', icon: RecentlyViewed, render: ({ range }) => <HistoryPanel {...range} /> },
 ];
 
 /** The range tenure's tabs — each panel mounts when first opened (useLazyTabs). */
@@ -137,7 +141,7 @@ const RangeTenureDetail: FC = () => {
   return (
     <PageLayout
       title={`Range Tenure ${agreementId}`}
-      subtitle="Range tenure, associated files and clients, applications, notes, range usage and land base."
+      subtitle="Range tenure, associated files and clients, applications, notes, range usage, land base and history."
       actions={
         data ? (
           <RangeTenureExportButton

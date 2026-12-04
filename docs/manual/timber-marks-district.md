@@ -235,6 +235,10 @@ Printing also moves the mark on:
 - an issued mark not yet printed (**HN**) becomes **HI - Issued**;
 - an approved amendment (**HN**) becomes **HI**.
 
+Once an amendment has been approved, the certificate carries the signature of
+the Headquarters user who approved it, on this print and every reprint. It
+doesn't matter who prints it.
+
 A pending amendment (**PI**) isn't issued by printing. The page says
 "The amendment was not issued." Ask Headquarters to approve it (**HN**), then
 print again.

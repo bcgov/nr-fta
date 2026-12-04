@@ -39,6 +39,13 @@ class RangeLandBaseRulesTest {
   }
 
   @Test
+  void aNewRecordNeedsAPid() {
+    assertThat(RangeLandBaseRules.validateAdd(valid(), CODES)).isEmpty();
+    assertThat(RangeLandBaseRules.validateAdd(request("d", " ", "PL", null, null, null), CODES))
+        .containsExactly(RangeLandBaseRules.PID_REQUIRED);
+  }
+
+  @Test
   void aPidNeedsALegalDescription() {
     assertThat(RangeLandBaseRules.validateSave(
         request(" ", "012345678", "PL", null, null, null), CODES))

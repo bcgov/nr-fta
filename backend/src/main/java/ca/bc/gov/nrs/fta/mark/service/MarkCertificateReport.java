@@ -29,10 +29,10 @@ import org.springframework.stereotype.Component;
  * {@code FTAR402P_Client} procedures; their SELECTs are ported here, so the report needs only
  * read access, and the dates are formatted as the procedure did ("10th day of April, 2021.").
  *
- * <p>It is signed by the mark's recorded signer ({@code PRIVATE_MARK_ACTIVATED_USERID}: whoever
- * last saved or issued it, see {@link MarkUpdateService#signsCertificate}) through
- * {@link CertificateSignatories}, or prints a blank signature line when they have no signature
- * set up.
+ * <p>It is signed (see {@link #signer}) by the Headquarters user who approved the mark's latest
+ * amendment, or else by its recorded signer ({@code PRIVATE_MARK_ACTIVATED_USERID}: whoever
+ * last saved or issued it, see {@link MarkUpdateService#signsCertificate}), through
+ * {@link CertificateSignatories}; a blank signature line when they have no signature set up.
  *
  * <p>A certificate exists only once the mark is issued: it reads the mark's forest file and
  * its main ('A') client, as FTAR402P's inner joins do.
@@ -48,6 +48,13 @@ public class MarkCertificateReport {
              NVL(pmc.private_mark_extend_date, pmc.private_mark_expiry_date) AS expiry_date,
              pmc.private_mark_amend_date                    AS amend_date,
              pmc.private_mark_activated_userid              AS activated_userid,
+             pmc.private_mark_amended_userid                AS amended_userid,
+             -- The mark's latest decided amendment: approved (HN, HI) or disallowed (DV/DD).
+             (SELECT MAX(a.prv_mrk_amd_sts_st)
+                       KEEP (DENSE_RANK LAST ORDER BY a.amend_request_date, a.entry_timestamp)
+                FROM the.tmbr_mark_amend a
+               WHERE a.timber_mark = pmc.timber_mark
+                 AND a.prv_mrk_amd_sts_st <> 'PI')           AS last_amend_status,
              ft.description                                 AS description,
              NVL(TO_CHAR(pmc.granted_acqrd_date, 'YYYY-MM-DD'), pmc.crown_granted_acq_desc)
                                                             AS granted_acqrd_date,
@@ -125,7 +132,8 @@ public class MarkCertificateReport {
       row.put("mark_issue_date", longDate(rs.getObject("issue_date", LocalDate.class)));
       row.put("mark_expiry_date", longDate(rs.getObject("expiry_date", LocalDate.class)));
       row.put("mark_amend_date", longDate(rs.getObject("amend_date", LocalDate.class)));
-      for (String f : List.of("activated_userid", "description", "granted_acqrd_date",
+      for (String f : List.of("activated_userid", "amended_userid", "last_amend_status",
+          "description", "granted_acqrd_date",
           "crown_granted_acq_desc",
           "district", "region", "main_licensee", "address_1", "address_2", "address_3", "city",
           "province", "country", "postal_code", "p_of_c_or_legal", "map_reference_id",
@@ -140,11 +148,31 @@ public class MarkCertificateReport {
     List<Map<String, ?>> secondary = jdbc.query(CLIENTS_SQL, p, (rs, n) -> Map.of(
         "TIMBER_MARK", String.valueOf(rs.getString("timber_mark")),
         "SECONDARY_LICENSEE", String.valueOf(rs.getString("secondary_licensee"))));
-    // Signed by the mark's recorded signer, as legacy signed it.
     Signatory signatory = signatories
-        .forUser((String) rows.get(0).get("activated_userid"))
+        .forUser(signer(
+            (String) rows.get(0).get("activated_userid"),
+            (String) rows.get(0).get("amended_userid"),
+            (String) rows.get(0).get("last_amend_status")))
         .orElse(null);
     return fill(certificate, rows, secondary, signatory);
+  }
+
+  /**
+   * Whose signature the certificate carries. Once an amendment has been approved, the
+   * Headquarters user who approved it ({@code PRIVATE_MARK_AMENDED_USERID}) signs: the print
+   * that issues it and every reprint after. Otherwise the mark's recorded signer
+   * ({@code PRIVATE_MARK_ACTIVATED_USERID}).
+   *
+   * <p>Legacy's FTAR402P signed with the approver only on the print that issued the
+   * amendment and went back to the recorded signer on reprints; signing reprints too is a
+   * client request. A disallowed latest amendment (DV, DD) leaves the recorded signer, since
+   * disallowing also records its user as the amending one. Package-visible for tests.
+   */
+  static String signer(String activatedUserId, String amendedUserId, String lastAmendStatus) {
+    boolean approved = "HN".equals(lastAmendStatus) || "HI".equals(lastAmendStatus);
+    return approved && amendedUserId != null && !amendedUserId.isBlank()
+        ? amendedUserId
+        : activatedUserId;
   }
 
   /**

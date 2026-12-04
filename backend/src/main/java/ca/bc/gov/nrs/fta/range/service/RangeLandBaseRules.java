@@ -15,7 +15,8 @@ import java.util.Set;
  * its messages, in its order; and its upper-casing of the PID and ID on Save.
  *
  * <p>Legacy required the Legal Description only with a PID, and the Land Purpose not at all (its
- * required check was disabled at the users' request).
+ * required check was disabled at the users' request). A new record also needs a PID (client
+ * request, not legacy); an existing one without a PID can still be saved.
  */
 public final class RangeLandBaseRules {
 
@@ -27,6 +28,7 @@ public final class RangeLandBaseRules {
 
   static final String DESCRIPTION_WITH_PID =
       "If Land Base PID is provided, Legal Description must be provided.";
+  static final String PID_REQUIRED = "Land Base PID is mandatory.";
   static final String PID_INTEGER = "Land Base PID must be an integer.";
   static final String PID_LENGTH = "Land Base PID must have 9 characters.";
   static final String OWNERSHIP_REQUIRED = "Land Ownership Type is mandatory.";
@@ -61,6 +63,16 @@ public final class RangeLandBaseRules {
       String storedPurpose) {}
 
   private RangeLandBaseRules() {}
+
+  /** A new record's checks: {@link #validateSave}, with the PID required. */
+  public static List<String> validateAdd(SaveRequest r, Codes codes) {
+    List<String> e = new ArrayList<>();
+    if (trimToNull(r.rangeLandBasePid()) == null) {
+      e.add(PID_REQUIRED);
+    }
+    e.addAll(validateSave(r, codes));
+    return e;
+  }
 
   /** Legacy's "Save" validators. */
   public static List<String> validateSave(SaveRequest r, Codes codes) {

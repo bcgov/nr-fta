@@ -245,7 +245,8 @@ const matchesAny = (patterns: readonly string[], pathname: string) =>
 
 /**
  * Add New Tenure, which both range roles open for the range file types only: legacy FTA010 let
- * the range tech add only range types (districtRangeUser), which FTA100R created.
+ * the range tech add only range types (districtRangeUser), which FTA100R created. They reach it
+ * from Range Tenure Search's button; the Tenure List stays closed to them.
  */
 const RANGE_ADD_TENURE_PAGE = '/tenures/add';
 

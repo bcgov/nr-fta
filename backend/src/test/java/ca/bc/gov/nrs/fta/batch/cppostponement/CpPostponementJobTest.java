@@ -51,7 +51,9 @@ class CpPostponementJobTest {
       assertThat(outcome.summary()).contains("listed 2 cutting permit(s)");
       assertThat(log.errors()).isEmpty();
     }
-    verify(pkg).mainline(LocalDateTime.of(2026, 12, 2, 1, 0));
+    // Derived from the zone rules, not a fixed offset: B.C.'s move to permanent daylight time
+    // changes the winter offset depending on the JDK's tz data.
+    verify(pkg).mainline(LocalDateTime.ofInstant(clock.instant(), ZoneId.of(BatchJob.ZONE)));
   }
 
   @Test
