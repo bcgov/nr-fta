@@ -1,4 +1,4 @@
-import { Search as SearchIcon } from '@carbon/icons-react';
+import { DocumentAdd, Search as SearchIcon } from '@carbon/icons-react';
 import {
   Button,
   DataTable,
@@ -28,6 +28,7 @@ import ManagementUnitComboBox from '@/components/ManagementUnitComboBox';
 import RangeTenureExportButton from '@/components/RangeTenureExportButton';
 import { statusCodeVariant } from '@/components/StatusTag/statusCodes';
 import { StatusTag } from '@/components/StatusTag/StatusTag';
+import { useAuth } from '@/context/auth/useAuth';
 import { useNotification } from '@/context/notification/useNotification';
 import { useFormDistrictDefault } from '@/hooks/useDefaultOrgUnit';
 import { useOrgUnitName } from '@/hooks/useOrgUnitName';
@@ -35,6 +36,8 @@ import { useSessionState, type LastSearch } from '@/hooks/useSessionState';
 import { nextColumnSort, sortHeaderProps } from '@/lib/columnSort';
 import { safeErrorMessage } from '@/lib/errorMessage';
 import PageLayout from '@/pages/PageLayout';
+import AddTenureModal from '@/pages/tenure/AddTenureModal';
+import { isPathAllowedForUser } from '@/routes/access';
 import {
   getManagementUnits,
   getFileClientTypes,
@@ -107,6 +110,11 @@ const RangeTenureSearch: FC = () => {
   const navigate = useNavigate();
   const { display, clear } = useNotification();
   const orgUnitName = useOrgUnitName();
+  const { user } = useAuth();
+  // Add New Tenure: the range roles get the range file types only (legacy FTA010's
+  // districtRangeUser); a new range tenure opens on its range tenure page.
+  const mayAdd = isPathAllowedForUser(user, '/tenures/add');
+  const [addOpen, setAddOpen] = useState(false);
 
   // Criteria and the last search are kept for the browser tab; see TenureSearch.
   const [form, setForm] = useSessionState<RangeTenureSearchParams>(
@@ -334,7 +342,15 @@ const RangeTenureSearch: FC = () => {
     <PageLayout
       title="Range Tenure Search"
       subtitle="Find a range agreement by organization unit, zone, client, status or annual use"
+      actions={
+        mayAdd ? (
+          <Button size="md" renderIcon={DocumentAdd} onClick={() => setAddOpen(true)}>
+            Add New Tenure
+          </Button>
+        ) : undefined
+      }
     >
+      <AddTenureModal open={mayAdd && addOpen} onClose={() => setAddOpen(false)} />
       <Tile className="fsp-search__tile">
         <form className="fsp-search__form" onSubmit={onSubmit}>
           <div className="fsp-search__field-grid">

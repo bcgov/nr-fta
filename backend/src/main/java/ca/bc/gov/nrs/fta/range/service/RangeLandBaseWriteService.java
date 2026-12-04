@@ -156,7 +156,7 @@ public class RangeLandBaseWriteService {
   @Transactional
   public Result add(String forestFileId, SaveRequest r, String userId) {
     access.requireEditable(forestFileId);
-    check(RangeLandBaseRules.validateSave(r, codeContext(null, null)));
+    check(RangeLandBaseRules.validateAdd(r, codeContext(null, null)));
     jdbc.update(INSERT_SQL, params(forestFileId, RangeLandBaseRules.parse(r), userId));
     return new Result(RangeLandBaseRules.SAVE_SUCCESS);
   }

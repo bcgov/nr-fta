@@ -116,3 +116,10 @@ COMMIT;
 -- batch-schedules ConfigMap.
 -- -----------------------------------------------------------------------------
 GRANT EXECUTE ON THE.FTA_902_CP_POSTPONEMENT TO FSA_FTA_READ_WRITE_ROLE;
+
+-- -----------------------------------------------------------------------------
+-- #13  Editing a tenure note (its author or an Administrator). Legacy notes were
+-- append-only, so the role has only SELECT and INSERT on PROVFOREST_NOTE; without
+-- this grant every note edit fails with ORA-01031 (a 500 in the app).
+-- -----------------------------------------------------------------------------
+GRANT UPDATE ON THE.PROVFOREST_NOTE TO FSA_FTA_READ_WRITE_ROLE;

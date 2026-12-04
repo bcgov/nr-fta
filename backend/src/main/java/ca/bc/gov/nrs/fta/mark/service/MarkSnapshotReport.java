@@ -129,7 +129,7 @@ public class MarkSnapshotReport {
                   mark.shownAmendment().prvMrkAmdStsDesc())),
           kv("Amended Date", date(mark.shownAmendDate())),
           kv("Amendment Count",
-              String.valueOf(mark.amendments() == null ? 0 : mark.amendments().size())))));
+              String.valueOf(mark.approvedAmendmentCount())))));
 
       doc.close();
     } catch (DocumentException e) {

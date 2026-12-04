@@ -144,6 +144,17 @@ public record MarkDetailDto(
     return isOutstanding(shown.prvMrkAmdStsSt()) ? markAmendDate : shown.updateDate();
   }
 
+  /**
+   * The "Amendment Count": approved amendments only, issued (HI) or awaiting print (HN).
+   * Pending and disallowed ones are left out — a client request; legacy's FTA510 counted every
+   * TMBR_MARK_AMEND row.
+   */
+  public long approvedAmendmentCount() {
+    return amendments == null ? 0 : amendments.stream()
+        .filter(a -> "HI".equals(a.prvMrkAmdStsSt()) || "HN".equals(a.prvMrkAmdStsSt()))
+        .count();
+  }
+
   private static boolean isOutstanding(String status) {
     return "PI".equals(status) || "HN".equals(status);
   }

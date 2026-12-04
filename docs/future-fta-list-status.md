@@ -11,7 +11,7 @@ Row numbers are the spreadsheet's. Last updated 2026-12-02.
 🔴 Pushed back or deferred
 
 DBA scripts are in [`db-changes/`](db-changes/):
-- `2026-12-future-fta-list.sql`: code tables, EX rows, postponement grant
+- `2026-12-future-fta-list.sql`: code tables, EX rows, postponement and note-edit grants
 - `2026-12-fta-520-cancel-mark-ex.sql`: batch package change for EX
 - `2026-12-aac-effective-date.sql`: AAC package/function changes
 
@@ -28,7 +28,7 @@ DBA scripts are in [`db-changes/`](db-changes/):
 | 10 | FA 52 / FRPA 52 as file types | 🟡 Partly done | Already FUP types FA and FR. New file type pushed back |
 | 11 | Cash Sale file type; retire payment methods A/M | 🔴 Pushed back | Client to say what replaces A (Sale info save defaults to A) |
 | 12 | HP→HI when the postponement expires | 🔵 Built | Batch job is off by default. Needs DBA EXECUTE grant and `FTA_BATCH_CP_POSTPONEMENT_CRON`. Legacy's regional email isn't sent, only logged |
-| 13 | Notes at CP/block level, any status, editable | 🟡 Partly done | Notes allowed at any status, including PE. Author or Administrator can edit. CP and block notes need new tables |
+| 13 | Notes at CP/block level, any status, editable | 🟡 Partly done | Notes allowed at any status, including PE. Author or Administrator can edit once the DBA grants UPDATE on the notes table (until then an edit gives a 500). CP and block notes need new tables |
 | 14 | Quota type full description | 🟢 Done | Retiring old quota types is data, once the foresters confirm |
 | 22 | New status PC (Pending Closure) | ⚪ Not started | Needs a closure model (pair with 36) |
 | 23 | Retire spatial per cut block | ⚪ Not started | Needs the spatial layer owner |

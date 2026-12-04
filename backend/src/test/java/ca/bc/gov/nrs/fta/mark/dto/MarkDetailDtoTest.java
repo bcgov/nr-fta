@@ -70,4 +70,17 @@ class MarkDetailDtoTest {
   void noAmendmentsShowNothing() {
     assertThat(mark(List.of()).shownAmendment()).isNull();
   }
+
+  @Test
+  void theAmendmentCountTakesOnlyApprovedAmendments() {
+    MarkDetailDto mark = mark(List.of(
+        amendment(LocalDate.of(2025, 4, 1), "PI"),
+        amendment(LocalDate.of(2025, 3, 1), "DV"),
+        amendment(LocalDate.of(2024, 3, 1), "HN"),
+        amendment(LocalDate.of(2023, 3, 1), "HI"),
+        amendment(LocalDate.of(2022, 3, 1), "DD")));
+
+    assertThat(mark.approvedAmendmentCount()).isEqualTo(2);
+    assertThat(mark(null).approvedAmendmentCount()).isZero();
+  }
 }

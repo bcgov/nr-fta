@@ -19,6 +19,12 @@ const QUICK_LINKS = [
   },
   { to: '/tenures/add', label: 'Add Tenure', desc: 'Create a new forest tenure', Icon: Document },
   {
+    to: '/search/range-tenure',
+    label: 'Range Tenure Search',
+    desc: 'Find range agreements and add new ones',
+    Icon: Search,
+  },
+  {
     to: '/marks',
     label: 'Private Marks',
     desc: 'Timber mark applications & amendments',
@@ -31,6 +37,19 @@ const QUICK_LINKS = [
     Icon: ChartPie,
   },
 ];
+
+/**
+ * Whether to offer a quick link. A range role, which has no Tenure List or Tenure Search, adds
+ * tenures from Range Tenure Search, so it gets that link in place of Add Tenure; the roles with
+ * Tenure Search keep the links they had.
+ */
+function showLink(user: ReturnType<typeof useAuth>['user'], to: string): boolean {
+  if (!isPathAllowedForUser(user, to)) return false;
+  const rangeOnly = !isPathAllowedForUser(user, '/search/tenure');
+  if (to === '/tenures/add') return !rangeOnly;
+  if (to === '/search/range-tenure') return rangeOnly;
+  return true;
+}
 
 /**
  * Home / welcome landing shown after login — the modern equivalent of the
@@ -50,15 +69,13 @@ const Welcome: FC = () => {
       </p>
       <SectionTile title="Quick links" icon={Apps}>
         <div className="welcome__tiles">
-          {QUICK_LINKS.filter(({ to }) => isPathAllowedForUser(user, to)).map(
-            ({ to, label, desc, Icon }) => (
-              <ClickableTile key={to} onClick={() => navigate(to)} className="welcome__tile">
-                <Icon size={24} />
-                <span className="welcome__tile-label">{label}</span>
-                <span className="welcome__tile-desc">{desc}</span>
-              </ClickableTile>
-            ),
-          )}
+          {QUICK_LINKS.filter(({ to }) => showLink(user, to)).map(({ to, label, desc, Icon }) => (
+            <ClickableTile key={to} onClick={() => navigate(to)} className="welcome__tile">
+              <Icon size={24} />
+              <span className="welcome__tile-label">{label}</span>
+              <span className="welcome__tile-desc">{desc}</span>
+            </ClickableTile>
+          ))}
         </div>
       </SectionTile>
     </PageLayout>

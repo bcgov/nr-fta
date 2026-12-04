@@ -304,6 +304,9 @@ The request is saved as **PI - Pending Issuance**.
 4. Select **Save changes**.
 
 An approved amendment is issued when the district prints the certificate.
+From then on, the certificate carries your signature as the approver, on every
+print and reprint, whichever role prints it. A disallowed amendment doesn't
+change who signs.
 
 A disallowed amendment stays on the **Amendments** tab. The **Administration**
 card then shows the latest issued amendment's status and date, if there is

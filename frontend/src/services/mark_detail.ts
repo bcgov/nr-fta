@@ -139,6 +139,16 @@ export function shownAmendDate(mark: MarkDetail): string | null {
   return isOutstanding(shown.prvMrkAmdStsSt) ? mark.markAmendDate : shown.updateDate;
 }
 
+/**
+ * The "Amendment Count": approved amendments only, issued (HI) or awaiting print (HN). Pending
+ * and disallowed ones are left out — a client request; legacy counted every amendment. As the
+ * backend's MarkDetailDto.approvedAmendmentCount.
+ */
+export function approvedAmendmentCount(mark: MarkDetail): number {
+  return mark.amendments.filter((a) => a.prvMrkAmdStsSt === 'HI' || a.prvMrkAmdStsSt === 'HN')
+    .length;
+}
+
 /** Mirrors the backend MarkEditRules: which groups of fields are open, and to what. */
 export interface MarkEditRules {
   editable: boolean;
