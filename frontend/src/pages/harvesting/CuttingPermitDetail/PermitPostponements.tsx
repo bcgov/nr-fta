@@ -182,7 +182,7 @@ const PermitPostponements: FC<Props> = ({ cp, onChanged }) => {
             <EmptyState
               icon={<Add size={48} />}
               title="No postponements"
-              body="Postponements of this permit appear here."
+              body="Harvesting Postponed can only be applied to Cutting Permit applications issued on or after Nov 4, 2003."
               action={<div className="detail-tab__empty-action">{addButton}</div>}
             />
           ) : (
