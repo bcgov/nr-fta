@@ -148,7 +148,7 @@ Open the mark from **Search › Timber Marks** or
 
 The summary across the top shows **District**, **Timber Mark**,
 **File / Certificate**, **Mark Holder**, **Client Number** and **Status**.
-Below it are five tabs:
+Below it are six tabs:
 
 - **Mark application**: the **Mark summary** and **Administration** cards,
   and the buttons **Snapshot**, **Print** and **Edit**.
@@ -156,6 +156,10 @@ Below it are five tabs:
 - **Associated clients**: the mark's licensees and agents.
 - **Amendments**: amendment requests and their status.
 - **Notes**: notes on the mark's forest file.
+- **Harvest history**: what has been billed to the timber mark, by calendar
+  year. **Print Mark Report** downloads the mark's billing as a PDF, by
+  species and billing type. An application has none until its timber mark
+  is assigned.
 
 Buttons you can't use right now are disabled.
 

@@ -148,6 +148,10 @@ const ClientComboBox: FC<ClientComboBoxProps> = ({
   const [generation, setGeneration] = useState(0);
   // The picked client's status, kept for when its suggestion list is gone.
   const [picked, setPicked] = useState<{ clientNumber: string; statusCode?: string }>();
+  // The pinned client's full suggestion (name, acronym, status), fetched when the field was
+  // filled from saved criteria — a search restored on coming back from a record — rather than
+  // by a pick, which leaves only the number.
+  const [restored, setRestored] = useState<ClientOption>();
   // Guards against an earlier, slower response overwriting a later one.
   const latest = useRef(0);
   // The labels currently on offer. Carbon reports the label it writes into the
@@ -226,13 +230,36 @@ const ClientComboBox: FC<ClientComboBoxProps> = ({
     }
   }, [location, loaded, clientLocnCode, clientLocations, clientNumber, clientName, onChange]);
 
+  // A client number with no suggestion to show it by: look it up once, so the field reads
+  // "number — name" with its status pill, as it did when the client was picked.
+  const known =
+    !clientNumber ||
+    options.some((o) => o.clientNumber === clientNumber) ||
+    restored?.clientNumber === clientNumber;
+  useEffect(() => {
+    if (known || !clientNumber) return;
+    let current = true;
+    suggestClients(clientNumber)
+      .then((rows) => {
+        const match = rows.find((r) => r.clientNumber === clientNumber);
+        if (current && match) setRestored(optionFrom(match));
+      })
+      .catch(() => {
+        // The number alone still works as the criterion.
+      });
+    return () => {
+      current = false;
+    };
+  }, [known, clientNumber]);
+
   // A pinned client shows as a selection; otherwise the field carries the name
   // criterion as plain text. Derived from the criteria, so the screen's "Clear
   // all" empties the field without this component tracking it.
   const selectedItem = useMemo(() => {
     if (!clientNumber) return null;
     return (
-      options.find((o) => o.clientNumber === clientNumber) ?? {
+      options.find((o) => o.clientNumber === clientNumber) ??
+      (restored?.clientNumber === clientNumber ? restored : undefined) ?? {
         id: clientNumber,
         clientNumber,
         // A pick clears the name, so a name alongside a pinned client is one a
@@ -240,7 +267,7 @@ const ClientComboBox: FC<ClientComboBoxProps> = ({
         label: `${clientNumber}${clientName ? ` — ${clientName}` : ''}`,
       }
     );
-  }, [options, clientNumber, clientName]);
+  }, [options, restored, clientNumber, clientName]);
 
   // Carbon owns the input's text (its ComboBox takes no value prop), so the box
   // cannot be emptied by passing empty criteria in; remounting it does. That is

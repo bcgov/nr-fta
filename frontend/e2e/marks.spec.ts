@@ -11,5 +11,6 @@ test('a private mark opens from the list, with every tab loading', async ({ page
   await settled(page);
   const opened = await walkTabs(page, 'Private mark sections');
   expect(opened[0]).toBe('Mark application');
-  expect(opened.length).toBe(5);
+  expect(opened.length).toBe(6);
+  expect(opened.at(-1)).toBe('Harvest history');
 });

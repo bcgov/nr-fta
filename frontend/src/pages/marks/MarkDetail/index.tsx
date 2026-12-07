@@ -3,6 +3,7 @@ import {
   Document,
   Map as MapIcon,
   Notebook,
+  Receipt,
   RecentlyViewed,
   UserMultiple,
 } from '@carbon/icons-react';
@@ -11,6 +12,7 @@ import { useCallback, useState, type FC } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 
 import AsyncBoundary from '@/components/AsyncBoundary';
+import { EmptyState } from '@/components/EmptyState/EmptyState';
 import { statusCodeVariant } from '@/components/StatusTag/statusCodes';
 import Tombstone from '@/components/Tombstone';
 import { useAuth } from '@/context/auth/useAuth';
@@ -18,6 +20,7 @@ import { useApiResource } from '@/hooks/useApiResource';
 import { useLazyTabs } from '@/hooks/useLazyTabs';
 import { useNavOrigin } from '@/lib/navOrigin';
 import PageLayout from '@/pages/PageLayout';
+import { TimberMarkHarvestHistory } from '@/pages/tenure/TenureDetail/HarvestHistoryPanel';
 import { canEditMarks } from '@/routes/access';
 import { getMarkDetail } from '@/services/mark_detail';
 
@@ -130,6 +133,9 @@ const MarkDetail: FC = () => {
                   <Tab renderIcon={Notebook} disabled={editing}>
                     Notes
                   </Tab>
+                  <Tab renderIcon={Receipt} disabled={editing}>
+                    Harvest history
+                  </Tab>
                 </TabList>
                 <TabPanels>
                   <TabPanel>
@@ -194,6 +200,22 @@ const MarkDetail: FC = () => {
                         onAdded={reload}
                       />
                     )}
+                  </TabPanel>
+                  {/* Not a legacy FTA510 tab: legacy reached a private mark's billing only by
+                    typing the mark into FTA990 Harvest History. */}
+                  <TabPanel>
+                    {tabs.isOpened(5) &&
+                      (mark.timberMark ? (
+                        <TimberMarkHarvestHistory timberMark={mark.timberMark} />
+                      ) : (
+                        <div className="fsp-info__tab-panel">
+                          <EmptyState
+                            icon={<Receipt size={48} />}
+                            title="No harvest history yet"
+                            body="Harvest is billed to the timber mark, which this application doesn't have yet."
+                          />
+                        </div>
+                      ))}
                   </TabPanel>
                 </TabPanels>
               </Tabs>

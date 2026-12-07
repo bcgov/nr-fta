@@ -72,6 +72,11 @@ class MarkReportDesignateAuthorizationRulesTest {
     "GET, /api/fta/timber-marks/12345A/mark-report, " + SENIOR + ", 404",
     "GET, /api/fta/timber-marks/12345A/mark-report, " + DISTRICT + ", 404",
     "GET, /api/fta/timber-marks/12345A/mark-report, " + APT + ", 403",
+    // A timber mark's harvest history: the cutting permit's tab and the private mark's.
+    "GET, /api/fta/timber-marks/12345A/harvest-history, " + TM_HQ + ", 404",
+    "GET, /api/fta/timber-marks/12345A/harvest-history, " + TM_DISTRICT + ", 404",
+    "GET, /api/fta/timber-marks/12345A/harvest-history, " + VIEWER + ", 404",
+    "GET, /api/fta/timber-marks/12345A/harvest-history, " + APT + ", 403",
     // Change Mark Designate, its lookup included: FTA_ADMIN only.
     "GET, /api/fta/tenures/A1/details/mark-designate, " + ADMIN + ", 404",
     "POST, /api/fta/tenures/A1/details/change-mark-designate, " + ADMIN + ", 404",
