@@ -164,6 +164,28 @@ public class CutblockSearchService {
                          WHERE fc.client_name LIKE '%' || UPPER(:clientName) || '%')))
       """;
 
+  /** The client filters, each as written in {@link #FROM_WHERE} and as applied when given. */
+  private static final List<String[]> CLIENT_FILTERS = List.of(
+      new String[] {"clientNumber", "AND (:clientNumber IS NULL OR cb.forest_file_id IN ("},
+      new String[] {"clientLocnCode", "AND (:clientLocnCode IS NULL OR cb.forest_file_id IN ("},
+      new String[] {"clientName", "AND (:clientName IS NULL OR cb.forest_file_id IN ("});
+
+  /**
+   * {@link #FROM_WHERE} with each client filter that is given made unconditional. Left as
+   * {@code (:x IS NULL OR file IN (…))}, Oracle plans for a missing client and scans every cut
+   * block — about 3 s on TEST for one client; applied outright it starts from the client's files
+   * (under 0.1 s). Package-visible for tests.
+   */
+  static String fromWhere(MapSqlParameterSource params) {
+    String sql = FROM_WHERE;
+    for (String[] f : CLIENT_FILTERS) {
+      if (params.hasValue(f[0]) && params.getValue(f[0]) != null) {
+        sql = sql.replace(f[1], "AND (cb.forest_file_id IN (");
+      }
+    }
+    return sql;
+  }
+
   /**
    * The sort options the legacy screen offers, as its three mutually exclusive
    * indicators ({@code p_r_district} / {@code p_r_client_name} /
@@ -193,10 +215,10 @@ public class CutblockSearchService {
    * formatted client columns are built here, so an export running any other
    * shape would show different client values than the table.
    */
-  private static String pageQuery(String sortBy, String sort) {
+  private static String pageQuery(String sortBy, String sort, MapSqlParameterSource params) {
     String columnSort = ColumnSort.expression(sort, SORT_COLUMNS);
     return "SELECT * FROM (" + PAGE_COLUMNS
-        + "  FROM (" + SELECT_COLUMNS + FROM_WHERE + ") b\n"
+        + "  FROM (" + SELECT_COLUMNS + fromWhere(params) + ") b\n"
         + "  LEFT JOIN the.forest_client lic_fc ON lic_fc.client_number = b.lic_client_number)"
         + (columnSort == null
             ? orderBy(sortBy)
@@ -314,7 +336,7 @@ public class CutblockSearchService {
     // query is SELECT DISTINCT, so counting the join directly would overstate
     // the total wherever a block joins more than one row.
     Long total = jdbc.queryForObject(
-        "SELECT COUNT(*) FROM (" + SELECT_COLUMNS + FROM_WHERE + ")", params, Long.class);
+        "SELECT COUNT(*) FROM (" + SELECT_COLUMNS + fromWhere(params) + ")", params, Long.class);
     long totalElements = total == null ? 0L : total;
 
     MapSqlParameterSource pageParams = new MapSqlParameterSource()
@@ -323,7 +345,7 @@ public class CutblockSearchService {
         .addValue("size", size);
 
     List<CutblockSearchDto> rows = jdbc.query(
-        pageQuery(sortBy, sort) + "\n OFFSET :offset ROWS FETCH NEXT :size ROWS ONLY",
+        pageQuery(sortBy, sort, params) + "\n OFFSET :offset ROWS FETCH NEXT :size ROWS ONLY",
         pageParams,
         ROW_MAPPER);
 
@@ -398,12 +420,13 @@ public class CutblockSearchService {
         "Start date",
         "End date");
 
+    MapSqlParameterSource params = criteria(
+        forestFileId, cuttingPermitId, timberMark, cutBlockId, blockStatusSt, orgUnitNo,
+        clientNumber, clientLocnCode, clientName, managedByFile, managedByCp,
+        harvestStartDateFrom, harvestStartDateTo, districtAdminZone);
     streamingJdbc.jdbc().query(
-        pageQuery(sortBy, sort),
-        criteria(
-            forestFileId, cuttingPermitId, timberMark, cutBlockId, blockStatusSt, orgUnitNo,
-            clientNumber, clientLocnCode, clientName, managedByFile, managedByCp,
-            harvestStartDateFrom, harvestStartDateTo, districtAdminZone),
+        pageQuery(sortBy, sort, params),
+        params,
         // Cast required: a void lambda body matches both the RowCallbackHandler
         // and ResultSetExtractor overloads, so the compiler cannot choose.
         (RowCallbackHandler) rs -> csv.writeRow(

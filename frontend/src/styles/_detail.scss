@@ -221,6 +221,11 @@
   color: var(--cds-text-secondary);
 }
 
+// A standing note between a tab's actions and its table (Postponements).
+.detail-tab__note {
+  margin-block-end: 0.5rem;
+}
+
 // Free text in a table cell (the Amendments tab's requested changes): keep its
 // line breaks and let it wrap.
 .detail-tab__long-text {

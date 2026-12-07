@@ -33,6 +33,10 @@ import {
 import { formatDate } from '@/utils/formatDate';
 import { parseTypedDate } from '@/utils/typedDate';
 
+/** Shown on the tab with or without postponements. */
+const POSTPONEMENT_NOTE =
+  'Harvesting Postponed can only be applied to Cutting Permit applications issued on or after Nov 4, 2003.';
+
 const date = (v: string | null | undefined) => formatDate(v) || '—';
 const WHOLE_PATTERN = /^\d{1,2}$/;
 
@@ -182,12 +186,13 @@ const PermitPostponements: FC<Props> = ({ cp, onChanged }) => {
             <EmptyState
               icon={<Add size={48} />}
               title="No postponements"
-              body="Harvesting Postponed can only be applied to Cutting Permit applications issued on or after Nov 4, 2003."
+              body={POSTPONEMENT_NOTE}
               action={<div className="detail-tab__empty-action">{addButton}</div>}
             />
           ) : (
             <div>
               <header className="detail-tab__actions">{addButton}</header>
+              <p className="detail-tab__reason detail-tab__note">{POSTPONEMENT_NOTE}</p>
               <div className="bordered-table">
                 <TableContainer>
                   <Table size="md" useZebraStyles>

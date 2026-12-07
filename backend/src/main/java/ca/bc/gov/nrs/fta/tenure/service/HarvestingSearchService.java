@@ -244,6 +244,23 @@ public class HarvestingSearchService {
          AND (vcp.client_name LIKE '%' || UPPER(:clientName) || '%' OR :clientName IS NULL)
       """;
 
+  static final String CLIENT_NUMBER_FILTER =
+      "AND (hac_ffc_client.client_number = :clientNumber OR :clientNumber IS NULL)";
+
+  /**
+   * {@link #FROM_AND_WHERE} with the client number filter made unconditional when one is given.
+   * Left as {@code (… = :clientNumber OR :clientNumber IS NULL)}, Oracle plans for a missing
+   * client — about 2.8 s on TEST for one client; applied outright, 1.1 s. Package-visible for
+   * tests.
+   */
+  static String fromAndWhere(MapSqlParameterSource params) {
+    if (params.hasValue("clientNumber") && params.getValue("clientNumber") != null) {
+      return FROM_AND_WHERE.replace(
+          CLIENT_NUMBER_FILTER, "AND hac_ffc_client.client_number = :clientNumber");
+    }
+    return FROM_AND_WHERE;
+  }
+
   /**
    * The legacy sort. {@code '3'} is the {@code DECODE} default rather than an
    * explicit branch, so any unrecognised value also sorts by file type.
@@ -294,12 +311,12 @@ public class HarvestingSearchService {
    * the client label is not one. The file, permit and HVA key trail the column, as
    * they trail the legacy sort, so a row cannot land on two pages.
    */
-  private static String resultsQuery(String sort) {
+  private static String resultsQuery(String sort, MapSqlParameterSource params) {
     String columnSort = ColumnSort.expression(sort, SORT_COLUMNS);
     if (columnSort == null) {
-      return SELECT_LIST + FROM_AND_WHERE + GROUP_BY + ORDER_BY;
+      return SELECT_LIST + fromAndWhere(params) + GROUP_BY + ORDER_BY;
     }
-    return "SELECT * FROM (\n" + SELECT_LIST + FROM_AND_WHERE + GROUP_BY + ")"
+    return "SELECT * FROM (\n" + SELECT_LIST + fromAndWhere(params) + GROUP_BY + ")"
         + "\n ORDER BY " + columnSort + ", forest_file_id, cutting_permit_id, hva_skey\n";
   }
 
@@ -392,7 +409,7 @@ public class HarvestingSearchService {
     MapSqlParameterSource params = bind(criteria);
 
     Long total = jdbc.queryForObject(
-        "SELECT COUNT(*) FROM (" + SELECT_LIST + FROM_AND_WHERE + GROUP_BY + ")",
+        "SELECT COUNT(*) FROM (" + SELECT_LIST + fromAndWhere(params) + GROUP_BY + ")",
         params,
         Long.class);
     long totalElements = total == null ? 0L : total;
@@ -401,7 +418,7 @@ public class HarvestingSearchService {
       return PagedResponse.ofPage(List.of(), page, size, 0);
     }
 
-    String sql = resultsQuery(sort)
+    String sql = resultsQuery(sort, params)
         + " OFFSET :offset ROWS FETCH NEXT :limit ROWS ONLY";
     params.addValue("offset", (long) page * size).addValue("limit", size);
 
@@ -477,9 +494,10 @@ public class HarvestingSearchService {
     }
     csv.writeRow(header.toArray());
 
+    MapSqlParameterSource params = bind(criteria);
     streamingJdbc.jdbc().query(
-        resultsQuery(sort),
-        bind(criteria),
+        resultsQuery(sort, params),
+        params,
         // Cast required: a void lambda body matches both the RowCallbackHandler
         // and ResultSetExtractor overloads, so the compiler cannot choose.
         (RowCallbackHandler) rs -> {

@@ -59,9 +59,12 @@ class TimbermarkSearchServiceTest {
 
     // A new application has a holder on PRIVATE_MARK_CLIENT but no forest file yet.
     assertThat(sql)
-        .contains("tm.forest_file_id IN (")
+        .contains("v.forest_file_id IN (")
         .contains("FROM the.forest_file_client cl")
-        .contains("OR tm.certificate IN (")
+        // Two branches, not one OR filter: the OR read the whole view (about 30 s on PROD).
+        .contains("UNION ALL")
+        .contains("v.certificate IN (")
+        .doesNotContain("OR tm.certificate")
         .contains("FROM the.private_mark_client cl")
         .contains("cl.private_mark_client_type_code IN ('A','B')")
         .contains("cl.client_number = :clientNumber");

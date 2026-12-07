@@ -416,10 +416,12 @@ public class TimbermarkSearchService {
           """);
     }
 
-    appendClientCriteria(c, p, where);
     appendLandIndexCriteria(c, p, where);
 
-    return new Query(from.toString(), where.toString(), p);
+    String marks = clientMarks(c, p);
+    String fromSql = marks == null ? from.toString()
+        : from.toString().replace("the.v_fta_timber_mark_vj tm", marks + " tm");
+    return new Query(fromSql, where.toString(), p);
   }
 
   /** {@code THE.FTA_EDIT_TIMBER_MARK}: whether a hauling authority carries the mark. */
@@ -443,13 +445,18 @@ public class TimbermarkSearchService {
    * ({@code PRIVATE_MARK_CLIENT}, the same client-type codes). Legacy matched the
    * forest file only, so a new application — which has a holder but no forest
    * file (and no mark) until it is issued — could not be found by its client.
+   *
+   * <p>Returned as the marks to search in place of the view: the file match, then the
+   * certificate-only match. Written as one {@code file IN (…) OR certificate IN (…)} filter, Oracle
+   * could use neither index through the 13-branch view and read all of it — about 6 s on TEST and
+   * 30 s on PROD for one client; two branches take under a second. Null when no client criterion
+   * is given.
    */
-  private static void appendClientCriteria(
-      TimbermarkSearchCriteria c, MapSqlParameterSource p, StringBuilder where) {
+  private static String clientMarks(TimbermarkSearchCriteria c, MapSqlParameterSource p) {
     boolean any = notBlank(c.clientNumber()) || notBlank(c.clientLocnCode())
         || notBlank(c.clientName()) || notBlank(c.fileClientType());
     if (!any) {
-      return;
+      return null;
     }
     if (notBlank(c.fileClientType())) {
       p.addValue("fileClientType", c.fileClientType().trim());
@@ -463,16 +470,24 @@ public class TimbermarkSearchService {
     if (notBlank(c.clientName())) {
       p.addValue("clientName", c.clientName().trim());
     }
-    where.append("   AND (tm.forest_file_id IN (\n")
-        .append(clientSubquery(c, "the.forest_file_client", "forest_file_id",
-            "forest_file_client_type_code"))
-        .append("   ) OR tm.certificate IN (\n")
-        .append(clientSubquery(c, "the.private_mark_client", "certificate",
-            "private_mark_client_type_code"))
-        .append("   ))\n");
+    String byFile = "v.forest_file_id IN (\n"
+        + clientSubquery(c, "the.forest_file_client", "forest_file_id",
+            "forest_file_client_type_code")
+        + "       )";
+    String byCertificate = "v.certificate IN (\n"
+        + clientSubquery(c, "the.private_mark_client", "certificate",
+            "private_mark_client_type_code")
+        + "       )";
+    // The marks matched by file, then those matched by certificate alone — each once.
+    return "(SELECT v.* FROM the.v_fta_timber_mark_vj v\n"
+        + "        WHERE " + byFile + "\n"
+        + "       UNION ALL\n"
+        + "       SELECT v.* FROM the.v_fta_timber_mark_vj v\n"
+        + "        WHERE " + byCertificate + "\n"
+        + "          AND NOT (v.forest_file_id IS NOT NULL AND " + byFile + "))";
   }
 
-  /** One client table's half of {@link #appendClientCriteria}; binds the shared parameters. */
+  /** One client table's half of {@link #clientMarks}; binds the shared parameters. */
   private static String clientSubquery(
       TimbermarkSearchCriteria c, String table, String keyColumn, String typeColumn) {
     StringBuilder sub = new StringBuilder("          SELECT cl." + keyColumn + " FROM " + table
