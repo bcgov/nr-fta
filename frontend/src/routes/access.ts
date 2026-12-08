@@ -26,8 +26,9 @@ import type { FamLoginUser, ROLE_TYPE } from '@/context/auth/types';
  *   FTA_VIEWER              all except Admin,             read-only (GET only)
  *                           Application Metrics Export
  *                           and Apportionment
- *   FTA_RANGE_              Range Tenures + Range Units   range reads; range file edits in its
- *     DISTRICT_ADMIN        search, the range details     districts (mayEditRangeDistrict)
+ *   FTA_RANGE_              Range Tenure Search +         range reads; range file edits in its
+ *     DISTRICT_ADMIN        Range Units, the range        districts (mayEditRangeDistrict)
+ *                           details
  *   FTA_RANGE_              as district, plus the range   range file edits in every district;
  *     HEADQUARTERS_ADMIN    admin + billing screens       range admin and billing
  *                           (631, 640, 680-699)

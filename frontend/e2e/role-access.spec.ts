@@ -127,7 +127,10 @@ test.describe('the menu', () => {
       }
 
       if (role === RANGE_DISTRICT) {
-        await expect(sideNav(page).getByRole('link')).toHaveText(['Range Tenures', 'Range Units']);
+        await expect(sideNav(page).getByRole('link')).toHaveText([
+          'Range Tenure Search',
+          'Range Units',
+        ]);
       }
 
       // Application Metrics Export is the harvest roles' and FTA_ADMIN's, not the range roles'.

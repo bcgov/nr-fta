@@ -23,7 +23,7 @@ class SearchClientFilterTest {
 
   @Test
   void cutBlockSearchAppliesAGivenClientOutright() {
-    String sql = CutblockSearchService.fromWhere(client("00001071", "00", "HYDRO"));
+    String sql = CutblockSearchService.fromWhere(client("00012345", "00", "SAMPLE"));
     assertThat(sql).doesNotContain(":clientNumber IS NULL")
         .doesNotContain(":clientLocnCode IS NULL")
         .doesNotContain(":clientName IS NULL")
@@ -40,7 +40,7 @@ class SearchClientFilterTest {
 
   @Test
   void harvestingSearchAppliesAGivenClientOutright() {
-    assertThat(HarvestingSearchService.fromAndWhere(client("00001071", null, null)))
+    assertThat(HarvestingSearchService.fromAndWhere(client("00012345", null, null)))
         .doesNotContain(HarvestingSearchService.CLIENT_NUMBER_FILTER)
         .contains("AND hac_ffc_client.client_number = :clientNumber");
     assertThat(HarvestingSearchService.fromAndWhere(client(null, null, null)))

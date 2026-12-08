@@ -129,7 +129,7 @@ const NAV: MenuSection[] = [
     items: [
       {
         id: 'search-range-tenure',
-        label: 'Range Tenures',
+        label: 'Range Tenure Search',
         path: '/search/range-tenure',
       },
       // Not on the legacy menu: FTA006 was reachable only from within the
