@@ -86,6 +86,10 @@ const MIN_CRITERIA = 2;
 /** Form keys that are not counted as criteria. */
 const NOT_CRITERIA: (keyof RangeTenureSearchParams)[] = ['page', 'size', 'sort', 'clientLocnCode'];
 
+/** The client types range files use: Licensee, Joint Venture/Partner, Previous Main Licensee
+ * and Previous Joint Venture/Partner. */
+const RANGE_CLIENT_TYPES = new Set(['A', 'B', 'C', 'P']);
+
 /**
  * FTA001R — Range Tenure Search.
  *
@@ -106,6 +110,7 @@ const NOT_CRITERIA: (keyof RangeTenureSearchParams)[] = ['page', 'size', 'sort',
  * <p>Layout and class names are the shared search-screen treatment in
  * `styles/_search.scss`; see TenureSearch for the pattern.
  */
+
 const RangeTenureSearch: FC = () => {
   const navigate = useNavigate();
   const { display, clear } = useNotification();
@@ -155,7 +160,7 @@ const RangeTenureSearch: FC = () => {
       // fta.lookup.rangeTenureStatusCode.
       getRangeFileTypes(),
       getRangeTenureStatuses(),
-      getFileClientTypes(),
+      getFileClientTypes().then((types) => types.filter((t) => RANGE_CLIENT_TYPES.has(t.code))),
       getManagementUnits(),
     ]).then((settled) => {
       if (cancelled) return;
@@ -313,7 +318,7 @@ const RangeTenureSearch: FC = () => {
   const codeItems = (options: CodeOption[]) =>
     options.map((o) => <SelectItem key={o.code} value={o.code} text={o.description || o.code} />);
 
-  /** The six range-provision figures, each a From/To pair over the same column. */
+  /** The five range-provision figures, each a From/To pair over the same column. */
   const usageRanges: {
     label: string;
     from: keyof RangeTenureSearchParams;
@@ -426,7 +431,6 @@ const RangeTenureSearch: FC = () => {
               clientNumber={form.clientNumber}
               clientLocnCode={form.clientLocnCode}
               clientName={form.clientName}
-              helperText="Pick a client, or type a name: use LastName%First Name% for the client name search"
               onChange={(next) => setForm((prev) => ({ ...prev, ...next }))}
             />
 
@@ -553,28 +557,30 @@ const RangeTenureSearch: FC = () => {
               autoComplete="off"
             />
 
-            {usageRanges.flatMap(({ label, from, to }) => [
-              <TextInput
-                key={from}
-                id={`rt-${String(from)}`}
-                labelText={`${label} from`}
-                value={(form[from] as string | undefined) ?? ''}
-                onChange={(e) => set(from, e.target.value.replace(/\D/g, ''))}
-                maxLength={30}
-                inputMode="numeric"
-                autoComplete="off"
-              />,
-              <TextInput
-                key={to}
-                id={`rt-${String(to)}`}
-                labelText={`${label} to`}
-                value={(form[to] as string | undefined) ?? ''}
-                onChange={(e) => set(to, e.target.value.replace(/\D/g, ''))}
-                maxLength={30}
-                inputMode="numeric"
-                autoComplete="off"
-              />,
-            ])}
+            <div className="fsp-search__range-pairs">
+              {usageRanges.map(({ label, from, to }) => (
+                <div key={from} className="fsp-search__range-pair">
+                  <TextInput
+                    id={`rt-${String(from)}`}
+                    labelText={`${label} from`}
+                    value={(form[from] as string | undefined) ?? ''}
+                    onChange={(e) => set(from, e.target.value.replace(/\D/g, ''))}
+                    maxLength={30}
+                    inputMode="numeric"
+                    autoComplete="off"
+                  />
+                  <TextInput
+                    id={`rt-${String(to)}`}
+                    labelText={`${label} to`}
+                    value={(form[to] as string | undefined) ?? ''}
+                    onChange={(e) => set(to, e.target.value.replace(/\D/g, ''))}
+                    maxLength={30}
+                    inputMode="numeric"
+                    autoComplete="off"
+                  />
+                </div>
+              ))}
+            </div>
           </div>
 
           <div className="fsp-search__actions">
