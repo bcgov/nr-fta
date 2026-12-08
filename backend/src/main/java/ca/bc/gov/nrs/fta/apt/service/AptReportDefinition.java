@@ -24,30 +24,41 @@ import org.springframework.web.server.ResponseStatusException;
  * <p>Every report also gets {@code user}, added by {@link AptReportService}.
  */
 public enum AptReportDefinition {
-  APTR011("APTR011_TSA_AAC_Apt_Commits",
+  APTR011("APTR011_TSA_AAC_Apt_Commits", "APTR011_TSAAAC",
       Param.date("in_rpt_date"), Param.managementUnit("IN_MGMT_UNIT_ID")),
-  APTR012("APTR012_RegionAAC_Etc",
+  APTR012("APTR012_RegionAAC_Etc", "APTR012_RegionAACbyPartition",
       Param.date("in_report_date"), Param.orgUnit("IN_ORG_UNIT_NO")),
-  APTR013("APTR013_reg_aac_apt_comm_by_tsa",
+  APTR013("APTR013_reg_aac_apt_comm_by_tsa", "APTR013_RegionAACbyTSA",
       Param.date("in_report_date"), Param.orgUnit("IN_ORG_UNIT_NO")),
-  APTR017("APTR017_AAC_summary_by_tsa"),
-  APTR021("APTR021_TreeFarmLicenceSummary", Param.date("in_report_date")),
-  APTR032("APTR032_prov_summary", Param.date("in_rpt_date")),
-  APTR033("APTR033_prov_summary_by_reg", Param.date("in_report_date")),
-  APTR041("APTR041_master"),
-  APTR043("APTR043_provincial_linkage_aac");
+  APTR017("APTR017_AAC_summary_by_tsa", "APTR017_AACbyTSA"),
+  APTR021("APTR021_TreeFarmLicenceSummary", "APTR021_TFLsummary", Param.date("in_report_date")),
+  APTR032("APTR032_prov_summary", "APTR032_ProvSummary", Param.date("in_rpt_date")),
+  APTR033("APTR033_prov_summary_by_reg", "APTR033_ProvSummaryRegion",
+      Param.date("in_report_date")),
+  APTR041("APTR041_master", "APTR041_LinkagesLicences"),
+  APTR043("APTR043_provincial_linkage_aac", "APTR043_ProvLinkageAAC");
 
   private final String template;
+  private final String fileName;
   private final List<Param> params;
 
-  AptReportDefinition(String template, Param... params) {
+  AptReportDefinition(String template, String fileName, Param... params) {
     this.template = template;
+    this.fileName = fileName;
     this.params = List.of(params);
   }
 
   /** The report's template name: {@code reports/apt/<template>.jrxml} on the classpath. */
   public String template() {
     return template;
+  }
+
+  /**
+   * The name a download of this report takes, without its extension, as legacy named it
+   * ({@code APTR017_AACbyTSA}), never the day it was run.
+   */
+  public String fileName() {
+    return fileName;
   }
 
   /** The names of this report's own parameters, in declaration order. */

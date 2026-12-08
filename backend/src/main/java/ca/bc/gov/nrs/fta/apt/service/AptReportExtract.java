@@ -6,12 +6,12 @@ import java.util.Optional;
 /**
  * APT's two CSV data extracts, APT2's {@code APTR013_CSV_EXTRACT} and
  * {@code APTR041_CSV_EXTRACT} functions ported to SQL ({@link AptReportExtractSql}). The
- * download is named for the report code and the day, as APT2 now names it. (APT2 dropped
- * APTR065's TSA exception extract.)
+ * download is named as APT2 named it ({@code TSA_Apportionment_Data_APTR013.csv}), without the
+ * day. (APT2 dropped APTR065's TSA exception extract.)
  */
 public enum AptReportExtract {
-  APTR013("APTR013"),
-  APTR041("APTR041");
+  APTR013("TSA_Apportionment_Data_APTR013"),
+  APTR041("Linkages_and_Licences_Data_APTR041");
 
   private final String fileName;
 
@@ -19,7 +19,7 @@ public enum AptReportExtract {
     this.fileName = fileName;
   }
 
-  /** The download's name stem; the date and {@code .csv} are added. */
+  /** The download's name without {@code .csv}. */
   public String fileName() {
     return fileName;
   }

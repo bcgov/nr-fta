@@ -8,7 +8,6 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -209,8 +208,8 @@ public class AptReportBatchService {
     return candidate;
   }
 
-  /** The zip's name: the report code and the day ({@code APTR011_20261124.zip}). */
-  public static String zipName(AptReportDefinition report, LocalDate today) {
-    return report.name() + "_" + today.format(DateTimeFormatter.BASIC_ISO_DATE) + ".zip";
+  /** The zip's name: the report's file name ({@code APTR011_TSAAAC.zip}). */
+  public static String zipName(AptReportDefinition report) {
+    return report.fileName() + ".zip";
   }
 }

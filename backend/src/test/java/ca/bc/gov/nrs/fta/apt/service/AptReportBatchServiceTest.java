@@ -103,8 +103,8 @@ class AptReportBatchServiceTest {
         .isEqualTo("APTR011_Arrow_TSA.pdf");
     assertThat(AptReportBatchService.pdfName("APTR013", "RSI - South/Island"))
         .isEqualTo("APTR013_RSI_-_South-Island.pdf");
-    assertThat(AptReportBatchService.zipName(AptReportDefinition.APTR012, DAY))
-        .isEqualTo("APTR012_20260331.zip");
+    assertThat(AptReportBatchService.zipName(AptReportDefinition.APTR012))
+        .isEqualTo("APTR012_RegionAACbyPartition.zip");
   }
 
   @Test

@@ -88,7 +88,10 @@ class AptReportServiceTest {
       assertThat(AptReportDefinition.of(code)).as(code).isEmpty();
     }
     assertThat(AptReportExtract.of("APTR065")).isEmpty();
-    assertThat(AptReportExtract.APTR013.fileName()).isEqualTo("APTR013");
+    assertThat(AptReportExtract.APTR013.fileName()).isEqualTo("TSA_Apportionment_Data_APTR013");
+    assertThat(AptReportExtract.APTR041.fileName())
+        .isEqualTo("Linkages_and_Licences_Data_APTR041");
+    assertThat(AptReportDefinition.APTR017.fileName()).isEqualTo("APTR017_AACbyTSA");
   }
 
   @Test
