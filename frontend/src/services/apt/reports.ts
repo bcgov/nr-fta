@@ -13,6 +13,8 @@ export type AptReportInput = 'date' | 'managementUnit' | 'orgUnit';
 export interface AptPdfReport {
   code: string;
   name: string;
+  /** The name a download takes when no unit or region names it, as legacy named it. */
+  fileName: string;
   /** What the form asks for; a report with none runs straight away. */
   inputs: AptReportInput[];
   /** Offer only the TSAs (units whose name includes "TSA") as its management unit. */
@@ -28,6 +30,7 @@ export interface AptPdfReport {
 export const APT_PDF_REPORTS: AptPdfReport[] = [
   {
     code: 'APTR011',
+    fileName: 'APTR011_TSAAAC',
     name: 'TSA AAC, Apportionment and Commitments',
     inputs: ['managementUnit', 'date'],
     tsaUnitsOnly: true,
@@ -35,22 +38,54 @@ export const APT_PDF_REPORTS: AptPdfReport[] = [
   },
   {
     code: 'APTR012',
+    fileName: 'APTR012_RegionAACbyPartition',
     name: 'Region AAC, Apport and Commit - by Partition',
     inputs: ['orgUnit', 'date'],
     batchLabel: 'Generate PDFs for all regions',
   },
   {
     code: 'APTR013',
+    fileName: 'APTR013_RegionAACbyTSA',
     name: 'Region AAC, Apportionment and Commitments - by TSA',
     inputs: ['orgUnit', 'date'],
     batchLabel: 'Generate PDFs for all regions',
   },
-  { code: 'APTR017', name: 'AAC Summary By TSA', inputs: [] },
-  { code: 'APTR021', name: 'Tree Farm Licence Summary Report', inputs: ['date'] },
-  { code: 'APTR032', name: 'Provincial Summary Report', inputs: ['date'] },
-  { code: 'APTR033', name: 'Provincial Summary Report by Region', inputs: ['date'] },
-  { code: 'APTR041', name: 'Linkages and Licences', inputs: [] },
-  { code: 'APTR043', name: 'Licencees Annual Commitment', inputs: [] },
+  {
+    code: 'APTR017',
+    fileName: 'APTR017_AACbyTSA',
+    name: 'AAC Summary By TSA',
+    inputs: [],
+  },
+  {
+    code: 'APTR021',
+    fileName: 'APTR021_TFLsummary',
+    name: 'Tree Farm Licence Summary Report',
+    inputs: ['date'],
+  },
+  {
+    code: 'APTR032',
+    fileName: 'APTR032_ProvSummary',
+    name: 'Provincial Summary Report',
+    inputs: ['date'],
+  },
+  {
+    code: 'APTR033',
+    fileName: 'APTR033_ProvSummaryRegion',
+    name: 'Provincial Summary Report by Region',
+    inputs: ['date'],
+  },
+  {
+    code: 'APTR041',
+    fileName: 'APTR041_LinkagesLicences',
+    name: 'Linkages and Licences',
+    inputs: [],
+  },
+  {
+    code: 'APTR043',
+    fileName: 'APTR043_ProvLinkageAAC',
+    name: 'Licencees Annual Commitment',
+    inputs: [],
+  },
 ];
 
 export interface AptDataExtract {
@@ -92,29 +127,25 @@ export function getAptReportZip(code: string, reportDate: string): Promise<Blob>
   return apiGetForBlob(`${BASE}/${encodeURIComponent(code)}/zip${toQuery({ reportDate })}`);
 }
 
-/** A batch's zip name: the report code and the day (`APTR011_20261124.zip`). */
-export function aptReportZipName(code: string, today = new Date()) {
-  return aptReportFileName(code, null, today).replace(/\.pdf$/, '.zip');
+/** A batch's zip name: the report's file name (`APTR011_TSAAAC.zip`). */
+export function aptReportZipName(report: AptPdfReport) {
+  return `${report.fileName}.zip`;
 }
 
 /**
- * GET /api/fta/apt/reports/{code}/csv — saves the extract under the server's file name (the
- * report code and the day).
+ * GET /api/fta/apt/reports/{code}/csv — saves the extract under the server's file name, APT2's
+ * (`TSA_Apportionment_Data_APTR013.csv`).
  */
 export function downloadAptDataExtract(code: string): Promise<void> {
   return downloadCsv(`${BASE}/${encodeURIComponent(code)}/csv`);
 }
 
 /**
- * A generated PDF's file name, as APT2 names it: the report code and the chosen management unit
- * or region (`APTR011_Arrow_TSA.pdf`), or, without one, the code and the day
- * (`APTR017_20261104.pdf`). Spaces become underscores.
+ * A generated PDF's file name: the report code and the chosen management unit or region
+ * (`APTR011_Arrow_TSA.pdf`), or, without one, the report's
+ * file name (`APTR017_AACbyTSA.pdf`). Spaces become underscores.
  */
-export function aptReportFileName(code: string, chosen?: string | null, today = new Date()) {
-  const name = chosen?.trim()
-    ? `${code} ${chosen.trim()}`
-    : `${code}_${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, '0')}${String(
-        today.getDate(),
-      ).padStart(2, '0')}`;
+export function aptReportFileName(report: AptPdfReport, chosen?: string | null) {
+  const name = chosen?.trim() ? `${report.code} ${chosen.trim()}` : report.fileName;
   return `${name.replace(/\s+/g, '_')}.pdf`;
 }

@@ -39,7 +39,17 @@ public final class CsvExport {
   public static ResponseEntity<StreamingResponseBody> response(
       String baseName, Consumer<CsvWriter> body) {
 
-    String filename = baseName + "-" + LocalDate.now() + ".csv";
+    return responseNamed(baseName + "-" + LocalDate.now() + ".csv", body);
+  }
+
+  /**
+   * A CSV download whose rows {@code body} writes, saved as exactly {@code filename}.
+   *
+   * @param filename the download's file name, {@code .csv} included
+   * @param body     writes the header row, then one row per result
+   */
+  public static ResponseEntity<StreamingResponseBody> responseNamed(
+      String filename, Consumer<CsvWriter> body) {
 
     StreamingResponseBody stream = outputStream -> {
       // Buffered so each row isn't its own write to the socket.

@@ -10,7 +10,6 @@ import ca.bc.gov.nrs.fta.util.JwtPrincipalUtil;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.List;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ContentDisposition;
@@ -43,8 +42,6 @@ import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBo
 @RequestMapping("/api/fta/apt/reports")
 public class AptReportController {
 
-  private static final ZoneId PACIFIC = ZoneId.of("America/Vancouver");
-
   private final AptReportService reports;
   private final AptReportBatchService batches;
 
@@ -74,7 +71,7 @@ public class AptReportController {
     HttpHeaders headers = new HttpHeaders();
     headers.setContentType(MediaType.APPLICATION_PDF);
     headers.setContentDisposition(
-        ContentDisposition.inline().filename(report.name() + ".pdf").build());
+        ContentDisposition.inline().filename(report.fileName() + ".pdf").build());
     headers.setCacheControl("no-store");
     return ResponseEntity.ok().headers(headers).body(pdf);
   }
@@ -108,7 +105,7 @@ public class AptReportController {
     String user = JwtPrincipalUtil.getAuditUserId(principal);
     response.setContentType("application/zip");
     response.setHeader(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
-        .filename(AptReportBatchService.zipName(report, LocalDate.now(PACIFIC))).build()
+        .filename(AptReportBatchService.zipName(report)).build()
         .toString());
     response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
     batches.writeZip(report, items, user, response.getOutputStream());
@@ -122,7 +119,7 @@ public class AptReportController {
             "No APT data extract " + code + "."));
     // Read before the response starts, so a database error is still an HTTP error.
     List<List<String>> rows = reports.extract(extract);
-    return CsvExport.response(extract.fileName(),
+    return CsvExport.responseNamed(extract.fileName() + ".csv",
         csv -> rows.forEach(row -> csv.writeRow(row.toArray())));
   }
 }

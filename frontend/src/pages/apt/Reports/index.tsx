@@ -49,7 +49,7 @@ const AptReports: FC = () => {
     setRunning(report.code);
     try {
       const pdf = await getAptReportPdf(report.code, params);
-      triggerBrowserDownload(pdf, aptReportFileName(report.code, chosen));
+      triggerBrowserDownload(pdf, aptReportFileName(report, chosen));
     } catch (err) {
       failed(`Could not generate ${report.code}`, err);
     } finally {
@@ -61,7 +61,7 @@ const AptReports: FC = () => {
     setRunning(`${report.code}-batch`);
     try {
       const zip = await getAptReportZip(report.code, reportDate);
-      triggerBrowserDownload(zip, aptReportZipName(report.code));
+      triggerBrowserDownload(zip, aptReportZipName(report));
     } catch (err) {
       failed(`Could not generate the ${report.code} PDFs`, err);
     } finally {
