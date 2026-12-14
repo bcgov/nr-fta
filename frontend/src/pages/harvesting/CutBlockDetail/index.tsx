@@ -31,7 +31,7 @@ import AsyncBoundary from '@/components/AsyncBoundary';
 import DetailTile, { type DetailField } from '@/components/DetailTile';
 import { EmptyState } from '@/components/EmptyState/EmptyState';
 import { statusCodeVariant } from '@/components/StatusTag/statusCodes';
-import StatusTag from '@/components/StatusTag/StatusTag';
+import StatusPill from '@/components/StatusTag/StatusPill';
 import Tombstone from '@/components/Tombstone';
 import { useAuth } from '@/context/auth/useAuth';
 import { useApiResource } from '@/hooks/useApiResource';
@@ -109,9 +109,7 @@ const CutBlockDetail: FC = () => {
     ? [
         {
           label: 'Status',
-          value: data.blockStatusDescription
-            ? `${data.blockStatus} - ${data.blockStatusDescription}`
-            : dash(data.blockStatus),
+          value: <StatusPill code={data.blockStatus} description={data.blockStatusDescription} />,
         },
         { label: 'As of', value: date(data.blockStatusDate) },
         { label: 'Opening', value: dash(data.opening) },
@@ -120,7 +118,7 @@ const CutBlockDetail: FC = () => {
         { label: 'Cut Management', value: dash(data.cutRegulationCode) },
         { label: 'Reforest Declare Type', value: dash(data.reforestDeclareTypeCode) },
         { label: "Waste Assessment Req'd", value: yesNo(data.wasteAssessmentRequired) },
-        { label: 'Waste Status', value: dash(data.wasteDescription) },
+        { label: 'Waste Status', value: <StatusPill description={data.wasteDescription} /> },
         { label: 'Under Partition Order', value: yesNo(data.underPartitionOrder) },
         { label: 'Harvesting Reason', value: dash(data.fireHarvestingReasonCode) },
         { label: 'Reported Fire Date', value: date(data.reportedFireDate) },
@@ -146,7 +144,10 @@ const CutBlockDetail: FC = () => {
     ? [
         { label: 'Mark', value: dash(data.timberMark) },
         { label: 'District', value: dash(data.forestDistrict) },
-        { label: 'Mark Status', value: dash(data.markStatus) },
+        {
+          label: 'Mark Status',
+          value: <StatusPill code={data.markStatusCode} description={data.markStatus} />,
+        },
         { label: 'Issue Date', value: date(data.markIssueDate) },
         { label: 'Mark Term', value: dash(data.markTerm) },
         { label: 'Expires', value: date(data.markExpiryDate) },
@@ -207,13 +208,8 @@ const CutBlockDetail: FC = () => {
                 { label: 'Timber Mark', value: dash(data.timberMark) },
                 {
                   label: 'Status',
-                  value: data.blockStatus ? (
-                    <StatusTag
-                      status={data.blockStatusDescription ?? data.blockStatus}
-                      variant={statusCodeVariant(data.blockStatus)}
-                    />
-                  ) : (
-                    '—'
+                  value: (
+                    <StatusPill code={data.blockStatus} description={data.blockStatusDescription} />
                   ),
                 },
                 { label: 'Organization Unit', value: dash(data.forestDistrict) },

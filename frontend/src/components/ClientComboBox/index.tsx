@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { clientStatus } from '@/components/StatusTag/clientStatus';
+import { statusLabel } from '@/components/StatusTag/statusCodes';
 import StatusTag from '@/components/StatusTag/StatusTag';
 import {
   getClientLocations,
@@ -58,7 +59,9 @@ const OptionRow: FC<{ item: ClientOption }> = ({ item }) => {
   return (
     <span className="client-combo__option">
       <span className="client-combo__label">{item.label}</span>
-      {status && <StatusTag status={status.label} variant={status.variant} />}
+      {status && (
+        <StatusTag status={statusLabel(item.statusCode, status.label)} variant={status.variant} />
+      )}
     </span>
   );
 };
@@ -354,7 +357,7 @@ const ClientComboBox: FC<ClientComboBoxProps> = ({
     status && field
       ? createPortal(
           <span className="client-combo__status">
-            <StatusTag status={status.label} variant={status.variant} />
+            <StatusTag status={statusLabel(statusCode, status.label)} variant={status.variant} />
           </span>,
           field,
         )

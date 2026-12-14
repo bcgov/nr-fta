@@ -13,8 +13,7 @@ import { Link } from 'react-router-dom';
 
 import AsyncBoundary from '@/components/AsyncBoundary';
 import { EmptyState } from '@/components/EmptyState/EmptyState';
-import { statusCodeVariant } from '@/components/StatusTag/statusCodes';
-import StatusTag from '@/components/StatusTag/StatusTag';
+import StatusPill from '@/components/StatusTag/StatusPill';
 import { useAuth } from '@/context/auth/useAuth';
 import { useApiResource } from '@/hooks/useApiResource';
 import { isPathAllowedForUser } from '@/routes/access';
@@ -83,14 +82,7 @@ const PermitCutBlocks: FC<Props> = ({ forestFileId, cuttingPermitId }) => {
                         {linkable ? <Link to={blockLink(b)}>{b.cutBlockId}</Link> : b.cutBlockId}
                       </TableCell>
                       <TableCell>
-                        {b.blockStatusCode ? (
-                          <StatusTag
-                            status={b.blockStatus ?? b.blockStatusCode}
-                            variant={statusCodeVariant(b.blockStatusCode)}
-                          />
-                        ) : (
-                          '—'
-                        )}
+                        <StatusPill code={b.blockStatusCode} description={b.blockStatus} />
                       </TableCell>
                       <TableCell>{dash(b.salvageTypeCode)}</TableCell>
                       <TableCell>

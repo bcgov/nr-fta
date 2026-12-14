@@ -19,8 +19,7 @@ import { Link } from 'react-router-dom';
 import AsyncBoundary from '@/components/AsyncBoundary';
 import { EmptyState } from '@/components/EmptyState/EmptyState';
 import { Modal } from '@/components/Modal';
-import { statusCodeVariant } from '@/components/StatusTag/statusCodes';
-import StatusTag from '@/components/StatusTag/StatusTag';
+import StatusPill from '@/components/StatusTag/StatusPill';
 import { useNotification } from '@/context/notification/useNotification';
 import { useApiResource } from '@/hooks/useApiResource';
 import { nextColumnSort, sortHeaderProps, sortRows } from '@/lib/columnSort';
@@ -343,14 +342,7 @@ const CuttingPermitsPanel: FC<Props> = ({ forestFileId, fileTypeCode, orgUnitCod
                           <TableCell>{dash(cp.timberMark)}</TableCell>
                           <TableCell>{dash(cp.orgUnitCode)}</TableCell>
                           <TableCell>
-                            {cp.statusCode ? (
-                              <StatusTag
-                                status={cp.statusDesc ?? cp.statusCode}
-                                variant={statusCodeVariant(cp.statusCode)}
-                              />
-                            ) : (
-                              '—'
-                            )}
+                            <StatusPill code={cp.statusCode} description={cp.statusDesc} />
                           </TableCell>
                           <TableCell>{date(cp.issueDate)}</TableCell>
                           <TableCell>{date(cp.expiryDate)}</TableCell>

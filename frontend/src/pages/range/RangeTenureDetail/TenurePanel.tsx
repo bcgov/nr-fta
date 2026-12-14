@@ -7,6 +7,7 @@ import ConfirmationModal from '@/components/ConfirmationModal';
 import DateField from '@/components/DateField';
 import DetailTile, { type DetailField } from '@/components/DetailTile';
 import ManagementUnitComboBox from '@/components/ManagementUnitComboBox';
+import StatusPill from '@/components/StatusTag/StatusPill';
 import { useNotification } from '@/context/notification/useNotification';
 import { useApiResource } from '@/hooks/useApiResource';
 import { useOrgUnitName } from '@/hooks/useOrgUnitName';
@@ -321,8 +322,11 @@ const TenureView: FC<{
 
   const summary: DetailField[] = [
     show('File', tab.forestFileId),
-    field('Status', 'fileStatusSt', dash(descriptions.fileStatusSt || v('fileStatusSt')), () =>
-      select('fileStatusSt', 'Status', tab.statuses, true),
+    field(
+      'Status',
+      'fileStatusSt',
+      <StatusPill code={v('fileStatusSt')} description={descriptions.fileStatusSt} />,
+      () => select('fileStatusSt', 'Status', tab.statuses, true),
     ),
     field('Status Date', 'fileStatusDate', dash(formatDate(v('fileStatusDate'))), () => (
       <div className="detail-edit__input detail-edit__input--cell">

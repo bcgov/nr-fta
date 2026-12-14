@@ -18,7 +18,9 @@ async function parse<T>(res: Response): Promise<T> {
     throw new Error(msg || `Request failed (${res.status})`);
   }
   if (res.status === 204) return undefined as T;
-  return (await res.json()) as T;
+  // A success with no body (e.g. 201 Created from a ResponseEntity.build()) has nothing to parse.
+  const text = await res.text();
+  return (text ? JSON.parse(text) : undefined) as T;
 }
 
 /** Build a querystring from a params object, dropping empty/undefined values. */

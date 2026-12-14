@@ -185,6 +185,27 @@ public class TenureDetailsLookups implements TenureDetailsValidator.Checks {
     return "Y".equals(fn(sql, params));
   }
 
+  /**
+   * Whether the file's Location comes from a spatial map feature: legacy
+   * {@code FTA_GET_MAP_FEATURE_REF_AREA}'s cursor (file-level feature of an APP, INB or RET
+   * application). When there is one, FTA_100_TENURE.GET_LOCATION_AND_AREA shows its reference
+   * name in place of the stored location.
+   */
+  public boolean locationFromSpatial(String forestFileId) {
+    Integer n = jdbc.queryForObject(
+        """
+        SELECT COUNT(*)
+          FROM the.tenure_application_map_feature map
+          JOIN the.tenure_application app ON app.tenure_app_id = map.tenure_app_id
+         WHERE map.forest_file_id = :f
+           AND (map.cutting_permit_id = ' ' OR map.cutting_permit_id IS NULL)
+           AND map.cut_block_id IS NULL
+           AND app.tenure_application_state_code IN ('APP', 'INB', 'RET')
+        """,
+        new MapSqlParameterSource("f", forestFileId), Integer.class);
+    return n != null && n > 0;
+  }
+
   /** FTA_VALID_LICENCE_TO_CUT_TYPE. */
   public boolean validLicenceToCutType(String fileType) {
     return yes("SELECT the.fta_valid_licence_to_cut_type(:t) FROM dual",

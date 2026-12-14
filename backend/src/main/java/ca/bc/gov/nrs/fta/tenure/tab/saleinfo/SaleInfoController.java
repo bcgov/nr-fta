@@ -50,14 +50,15 @@ public class SaleInfoController {
 
   /**
    * {@code GET /api/fta/tenure-lookups/…}: {@code sale-info-sale-methods},
-   * {@code sale-info-sale-types}, {@code sale-info-deposit-types} and
-   * {@code sale-info-bcts-categories}.
+   * {@code sale-info-sale-types}, {@code sale-info-deposit-types},
+   * {@code sale-info-bcts-categories} and {@code sale-info-payment-methods}.
    */
   @GetMapping({
     "/tenure-lookups/sale-info-sale-methods",
     "/tenure-lookups/sale-info-sale-types",
     "/tenure-lookups/sale-info-deposit-types",
-    "/tenure-lookups/sale-info-bcts-categories"
+    "/tenure-lookups/sale-info-bcts-categories",
+    "/tenure-lookups/sale-info-payment-methods"
   })
   public List<CodeOptionDto> lookup(HttpServletRequest request) {
     String uri = request.getRequestURI();

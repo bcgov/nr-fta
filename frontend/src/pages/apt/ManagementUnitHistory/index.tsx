@@ -25,6 +25,7 @@ import AsyncBoundary from '@/components/AsyncBoundary';
 import DefinitionGrid from '@/components/DefinitionGrid';
 import { EmptyState } from '@/components/EmptyState/EmptyState';
 import { SectionTile } from '@/components/SectionTile';
+import StatusPill from '@/components/StatusTag/StatusPill';
 import UserName from '@/components/UserName';
 import { useAuth } from '@/context/auth/useAuth';
 import { useApiResource } from '@/hooks/useApiResource';
@@ -141,7 +142,11 @@ const ManagementUnitHistoryPage: FC = () => {
                     { label: 'Management unit no.', value: dash(unit.mgmtUnitNumber) },
                     {
                       label: 'Status',
-                      value: edit.editing ? edit.inputs.status : dash(statusName),
+                      value: edit.editing ? (
+                        edit.inputs.status
+                      ) : (
+                        <StatusPill code={unit.mgmtUnitStatusSt} description={statusName} />
+                      ),
                     },
                     {
                       label: 'Status effective',

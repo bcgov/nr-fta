@@ -21,7 +21,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { EmptyState } from '@/components/EmptyState/EmptyState';
 import ExportCsvButton from '@/components/ExportCsvButton';
-import { statusCodeVariant } from '@/components/StatusTag/statusCodes';
+import { statusCodeVariant, statusLabel } from '@/components/StatusTag/statusCodes';
 import { StatusTag } from '@/components/StatusTag/StatusTag';
 import { useNotification } from '@/context/notification/useNotification';
 import { useSessionState, type LastSearch } from '@/hooks/useSessionState';
@@ -319,7 +319,7 @@ const AptLicenceSearch: FC = () => {
                               <TableCell>
                                 {l.fileStatusSt || l.fileStatus ? (
                                   <StatusTag
-                                    status={l.fileStatus || l.fileStatusSt || ''}
+                                    status={statusLabel(l.fileStatusSt, l.fileStatus)}
                                     variant={statusCodeVariant(l.fileStatusSt)}
                                   />
                                 ) : (

@@ -19,6 +19,8 @@ import { useCallback, useEffect, useRef, useState, type FC, type FormEvent } fro
 
 import { EmptyState } from '@/components/EmptyState/EmptyState';
 import ExportCsvButton from '@/components/ExportCsvButton';
+import { clientStatus } from '@/components/StatusTag/clientStatus';
+import { statusLabel } from '@/components/StatusTag/statusCodes';
 import { StatusTag } from '@/components/StatusTag/StatusTag';
 import { useNotification } from '@/context/notification/useNotification';
 import { useSessionState, type LastSearch } from '@/hooks/useSessionState';
@@ -318,7 +320,14 @@ const ClientSearch: FC = () => {
                                   if (cell.info.header === 'clientStatusCode') {
                                     return (
                                       <TableCell key={cell.id}>
-                                        {value ? <StatusTag status={value} /> : '—'}
+                                        {value ? (
+                                          <StatusTag
+                                            status={statusLabel(value, clientStatus(value)?.label)}
+                                            variant={clientStatus(value)?.variant}
+                                          />
+                                        ) : (
+                                          '—'
+                                        )}
                                       </TableCell>
                                     );
                                   }

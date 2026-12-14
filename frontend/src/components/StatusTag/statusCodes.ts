@@ -56,3 +56,17 @@ const VARIANTS: Record<string, string> = {
 /** The StatusTag variant for an FTA status code (private mark, amendment or timber mark). */
 export const statusCodeVariant = (code: string | null | undefined): string | undefined =>
   code ? VARIANTS[code.trim()] : undefined;
+
+/**
+ * A status pill's text: "<CODE> - <Description>", e.g. "HI - Issued". Either part alone when
+ * the other is missing, or when the description is only the code again or already starts with it.
+ */
+export const statusLabel = (
+  code: string | null | undefined,
+  description: string | null | undefined,
+): string => {
+  const c = code?.trim() ?? '';
+  const d = description?.trim() ?? '';
+  if (!c || !d || d === c || d.startsWith(`${c} - `)) return d || c;
+  return `${c} - ${d}`;
+};

@@ -24,8 +24,7 @@ import { Link } from 'react-router-dom';
 import AsyncBoundary from '@/components/AsyncBoundary';
 import { EmptyState } from '@/components/EmptyState/EmptyState';
 import { Modal } from '@/components/Modal';
-import { statusCodeVariant } from '@/components/StatusTag/statusCodes';
-import StatusTag from '@/components/StatusTag/StatusTag';
+import StatusPill from '@/components/StatusTag/StatusPill';
 import { useAuth } from '@/context/auth/useAuth';
 import { useNotification } from '@/context/notification/useNotification';
 import { useApiResource } from '@/hooks/useApiResource';
@@ -430,24 +429,10 @@ const CutBlocksPanel: FC<TenurePanelProps> = ({ tenure, canEdit }) => {
                             <TableCell>{dash(b.timberMark)}</TableCell>
                             <TableCell>{dash(b.salvageTypeCode)}</TableCell>
                             <TableCell>
-                              {b.markStatusCode ? (
-                                <StatusTag
-                                  status={b.markStatusCode}
-                                  variant={statusCodeVariant(b.markStatusCode)}
-                                />
-                              ) : (
-                                '—'
-                              )}
+                              <StatusPill code={b.markStatusCode} />
                             </TableCell>
                             <TableCell>
-                              {b.blockStatusCode ? (
-                                <StatusTag
-                                  status={b.blockStatus ?? b.blockStatusCode}
-                                  variant={statusCodeVariant(b.blockStatusCode)}
-                                />
-                              ) : (
-                                '—'
-                              )}
+                              <StatusPill code={b.blockStatusCode} description={b.blockStatus} />
                             </TableCell>
                             <TableCell>{harvest(b)}</TableCell>
                             <TableCell>{dash(b.plannedGross)}</TableCell>

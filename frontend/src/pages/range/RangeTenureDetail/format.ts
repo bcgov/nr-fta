@@ -14,22 +14,3 @@ export const yesNo = (v: string | null | undefined) => (v === 'Y' ? 'Yes' : v ==
 /** "CODE - Description", or the code alone when the description is unknown. */
 export const codeDesc = (code: string | null, desc: string | null) =>
   code ? (desc ? `${code} - ${desc}` : code) : '—';
-
-/** A range file status code's Carbon Tag colour. */
-export function statusTagType(status: string | null): 'green' | 'blue' | 'gray' | 'red' {
-  switch (status) {
-    case 'PA':
-    case 'PI':
-    case 'PP':
-    case 'PL':
-      return 'blue';
-    case 'CA':
-    case 'RRS':
-      return 'red';
-    case 'EE':
-    case 'D':
-      return 'gray';
-    default:
-      return 'green';
-  }
-}

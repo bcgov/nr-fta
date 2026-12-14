@@ -21,6 +21,7 @@ import ConfirmationModal from '@/components/ConfirmationModal';
 import DetailTile, { type DetailField } from '@/components/DetailTile';
 import { EmptyState } from '@/components/EmptyState/EmptyState';
 import { statusCodeVariant } from '@/components/StatusTag/statusCodes';
+import StatusPill from '@/components/StatusTag/StatusPill';
 import Tombstone from '@/components/Tombstone';
 import { useAuth } from '@/context/auth/useAuth';
 import { useNotification } from '@/context/notification/useNotification';
@@ -274,7 +275,7 @@ const CuttingPermitDetail: FC = () => {
 
   const termFields: DetailField[] = cp
     ? [
-        { label: 'Status', value: codeDesc(cp.statusCode, cp.statusDesc) },
+        { label: 'Status', value: <StatusPill code={cp.statusCode} description={cp.statusDesc} /> },
         { label: 'Status Date', value: date(cp.statusDate) },
         {
           label: 'Tenure Term',
@@ -331,7 +332,10 @@ const CuttingPermitDetail: FC = () => {
                   ),
                 },
                 { label: 'Admin Organization', value: orgUnitName(cp.adminOrgCode) },
-                { label: 'Status', value: codeDesc(cp.statusCode, cp.statusDesc) },
+                {
+                  label: 'Status',
+                  value: <StatusPill code={cp.statusCode} description={cp.statusDesc} />,
+                },
                 { label: areaLabel(cp.fileTypeCode), value: hectares(cp.harvestArea) },
                 { label: 'Issued', value: date(cp.issueDate) },
                 { label: 'Expires', value: date(cp.expiryDate) },

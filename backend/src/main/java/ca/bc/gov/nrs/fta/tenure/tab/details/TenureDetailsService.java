@@ -486,8 +486,11 @@ public class TenureDetailsService {
     if (warnings.stream().anyMatch(w -> w.contains(NO_SPATIAL))) {
       out.put("p_disable_save_ind", "Y");
     }
+    String fileType = out.getOrDefault("p_file_type_code", "");
+    boolean spatialLocation = ("S01".equals(fileType) || "S02".equals(fileType))
+        && lookups.locationFromSpatial(forestFileId);
     TenureDetailsForm form = new TenureDetailsForm(out,
-        lookups.validLicenceToCutType(out.getOrDefault("p_file_type_code", "")));
+        lookups.validLicenceToCutType(fileType), spatialLocation);
     return new Read(form, warnings, form.notEditableReason(warnings));
   }
 }

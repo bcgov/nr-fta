@@ -17,6 +17,7 @@ import ConfirmationModal from '@/components/ConfirmationModal';
 import DefinitionGrid from '@/components/DefinitionGrid';
 import { EmptyState } from '@/components/EmptyState/EmptyState';
 import SectionTile from '@/components/SectionTile';
+import StatusPill from '@/components/StatusTag/StatusPill';
 import { useNotification } from '@/context/notification/useNotification';
 import { useApiResource } from '@/hooks/useApiResource';
 import { useDefaultOrgUnit } from '@/hooks/useDefaultOrgUnit';
@@ -49,7 +50,7 @@ const unitItems = (
   edit: RangeUnitEditor,
   values: {
     rangeUnitId: ReactNode;
-    status: string;
+    status: ReactNode;
     asOf: string;
     region: string;
     name: string;
@@ -229,7 +230,9 @@ const ExistingRangeUnit: FC<{ unitId: string }> = ({ unitId }) => {
                 <DefinitionGrid
                   items={unitItems(edit, {
                     rangeUnitId: unit.rangeUnitId,
-                    status: dash(unit.statusDescription),
+                    status: (
+                      <StatusPill code={unit.statusCode} description={unit.statusDescription} />
+                    ),
                     asOf: dash(unit.statusDate),
                     region: dash(unit.regionDescription),
                     name: dash(unit.rangeUnitName),

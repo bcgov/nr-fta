@@ -26,7 +26,7 @@ import ClientComboBox from '@/components/ClientComboBox';
 import { EmptyState } from '@/components/EmptyState/EmptyState';
 import ManagementUnitComboBox from '@/components/ManagementUnitComboBox';
 import RangeTenureExportButton from '@/components/RangeTenureExportButton';
-import { statusCodeVariant } from '@/components/StatusTag/statusCodes';
+import { statusCodeVariant, statusLabel } from '@/components/StatusTag/statusCodes';
 import { StatusTag } from '@/components/StatusTag/StatusTag';
 import { useAuth } from '@/context/auth/useAuth';
 import { useNotification } from '@/context/notification/useNotification';
@@ -682,9 +682,10 @@ const RangeTenureSearch: FC = () => {
                                           {value ? (
                                             <StatusTag
                                               status={
-                                                data?.fileStatusDescription ??
-                                                data?.fileStatusCode ??
-                                                value
+                                                statusLabel(
+                                                  data?.fileStatusCode,
+                                                  data?.fileStatusDescription,
+                                                ) || value
                                               }
                                               variant={statusCodeVariant(data?.fileStatusCode)}
                                             />

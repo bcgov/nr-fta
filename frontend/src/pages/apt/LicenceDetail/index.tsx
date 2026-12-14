@@ -7,6 +7,7 @@ import AsyncBoundary from '@/components/AsyncBoundary';
 import DefinitionGrid from '@/components/DefinitionGrid';
 import { EmptyState } from '@/components/EmptyState/EmptyState';
 import { SectionTile } from '@/components/SectionTile';
+import StatusPill from '@/components/StatusTag/StatusPill';
 import Tombstone from '@/components/Tombstone';
 import UserName from '@/components/UserName';
 import { useAuth } from '@/context/auth/useAuth';
@@ -100,7 +101,10 @@ const AptLicenceDetail: FC = () => {
                 { label: 'Controlling Co.', value: dash(l.controlCompany) },
                 { label: 'Org. Unit', value: dash(l.orgUnitName) },
                 { label: 'Management Unit', value: dash(l.mgmtUnitName ?? mu) },
-                { label: 'File Status', value: dash(l.fileStatus) },
+                {
+                  label: 'File Status',
+                  value: <StatusPill code={l.fileStatusSt} description={l.fileStatus} />,
+                },
                 { label: 'FOA Type', value: dash(l.aptFoaSt) },
               ]}
             />

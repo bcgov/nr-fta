@@ -106,6 +106,8 @@ Items 1 and 2 do most of the work. Item 5 retires the indicator flip on its own.
 
 ## All past data fixes: a ranked fix list
 
+> **Superseded:** [analysis-data-fix-root-causes.md](analysis-data-fix-root-causes.md) (2026-12-11) has the current list. It covers all 491 fixes up to December 2026 and gives the issue, the core problem and the recommended actions for each. This section is kept for history.
+
 The two fixes above are a small part of the picture. The data fix archive holds **427 fixes from January 2024 to July 2026**: 161 in 2024, 191 in 2025 and 75 so far in 2026. Each was classified from its readme and SQL by what it changed and by what would most likely have prevented it.
 
 ### What would have prevented them
