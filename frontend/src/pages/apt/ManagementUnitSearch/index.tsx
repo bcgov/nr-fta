@@ -23,6 +23,7 @@ import { useNavigate } from 'react-router-dom';
 import DateField from '@/components/DateField';
 import { EmptyState } from '@/components/EmptyState/EmptyState';
 import ExportCsvButton from '@/components/ExportCsvButton';
+import { statusLabel } from '@/components/StatusTag/statusCodes';
 import { StatusTag } from '@/components/StatusTag/StatusTag';
 import { useAuth } from '@/context/auth/useAuth';
 import { useNotification } from '@/context/notification/useNotification';
@@ -424,10 +425,10 @@ const ManagementUnitSearch: FC = () => {
                                   <TableCell>
                                     {unit.mgmtUnitStatusSt ? (
                                       <StatusTag
-                                        status={
-                                          statusNames.get(unit.mgmtUnitStatusSt) ||
-                                          unit.mgmtUnitStatusSt
-                                        }
+                                        status={statusLabel(
+                                          unit.mgmtUnitStatusSt,
+                                          statusNames.get(unit.mgmtUnitStatusSt),
+                                        )}
                                       />
                                     ) : (
                                       '—'

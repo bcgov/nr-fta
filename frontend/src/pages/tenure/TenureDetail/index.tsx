@@ -18,6 +18,7 @@ import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 
 import AsyncBoundary from '@/components/AsyncBoundary';
 import { statusCodeVariant } from '@/components/StatusTag/statusCodes';
+import StatusPill from '@/components/StatusTag/StatusPill';
 import Tombstone from '@/components/Tombstone';
 import { useAuth } from '@/context/auth/useAuth';
 import { useApiResource } from '@/hooks/useApiResource';
@@ -239,9 +240,9 @@ const TenureDetail: FC = () => {
                 },
                 {
                   label: 'Status',
-                  value: tenure.fileStatusCode
-                    ? [tenure.fileStatusCode, tenure.fileStatusDesc].filter(Boolean).join(' - ')
-                    : '—',
+                  value: (
+                    <StatusPill code={tenure.fileStatusCode} description={tenure.fileStatusDesc} />
+                  ),
                 },
                 { label: 'As of', value: formatDate(tenure.fileStatusDate) || '—' },
                 { label: 'Effective Date', value: formatDate(tenure.awardDate) || '—' },

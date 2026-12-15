@@ -15,8 +15,7 @@ import AsyncBoundary from '@/components/AsyncBoundary';
 import ConfirmationModal from '@/components/ConfirmationModal';
 import DetailTile, { type DetailField } from '@/components/DetailTile';
 import ManagementUnitComboBox from '@/components/ManagementUnitComboBox';
-import { statusCodeVariant } from '@/components/StatusTag/statusCodes';
-import StatusTag from '@/components/StatusTag/StatusTag';
+import StatusPill from '@/components/StatusTag/StatusPill';
 import { useNotification } from '@/context/notification/useNotification';
 import { useApiResource } from '@/hooks/useApiResource';
 import { getManagementUnits, type CodeOption, type ManagementUnit } from '@/services/codeLists';
@@ -91,14 +90,22 @@ const DetailsPanel: FC<TenurePanelProps> = ({ tenure, canEdit, onTenureChanged }
     () => getTenureDetails(forestFileId),
     [forestFileId],
   );
+  const { display } = useNotification();
+
+  // A failed load is reported in a toast rather than the boundary's inline banner (e.g. a B05
+  // with no LICENCE_TO_CUT row, which FTA_100_TENURE refuses); the tab keeps only Retry.
+  useEffect(() => {
+    if (error)
+      display({ kind: 'error', title: 'Couldn’t load data.', subtitle: error, timeout: 0 });
+  }, [error, display]);
 
   return (
-    <AsyncBoundary
-      loading={loading}
-      error={error}
-      onRetry={reload}
-      loadingText="Loading tenure details…"
-    >
+    <AsyncBoundary loading={loading} loadingText="Loading tenure details…">
+      {error && !data && (
+        <Button kind="tertiary" size="sm" onClick={reload}>
+          Retry
+        </Button>
+      )}
       {data && (
         <DetailsView
           details={data}
@@ -401,10 +408,8 @@ const DetailsView: FC<{ details: TenureDetails; canEdit: boolean; onSaved: () =>
     field(label, key, date(v(key)), () => dateInput(key, label), { optional });
 
   const typeCode = v('fileTypeCode');
-  const statusView = v('fileStatusSt') ? (
-    <StatusTag status={desc('fileStatusSt')} variant={statusCodeVariant(v('fileStatusSt'))} />
-  ) : (
-    '—'
+  const statusView = (
+    <StatusPill code={v('fileStatusSt')} description={descriptions.fileStatusSt} />
   );
   const mgmtUnitView = v('mgmtUnitType')
     ? [v('mgmtUnitType'), v('mgmtUnitId'), v('mgmtUnitName') && `— ${v('mgmtUnitName')}`]

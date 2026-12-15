@@ -23,7 +23,7 @@ import ConfirmationModal from '@/components/ConfirmationModal';
 import DragDropFileInput from '@/components/DragDropFileInput';
 import { EmptyState } from '@/components/EmptyState/EmptyState';
 import { Modal } from '@/components/Modal';
-import StatusTag from '@/components/StatusTag/StatusTag';
+import StatusPill from '@/components/StatusTag/StatusPill';
 import UserName from '@/components/UserName';
 import { useNotification } from '@/context/notification/useNotification';
 import { useApiResource } from '@/hooks/useApiResource';
@@ -371,14 +371,11 @@ const TenureApplicationPanel: FC<TenureApplicationPanelProps> = ({
                   </TableCell>
                   {cols.status && (
                     <TableCell>
-                      {r.statusCode ? (
-                        <StatusTag
-                          status={r.statusDesc ?? r.statusCode}
-                          variant={STATE_VARIANTS[r.statusCode]}
-                        />
-                      ) : (
-                        '—'
-                      )}
+                      <StatusPill
+                        code={r.statusCode}
+                        description={r.statusDesc}
+                        variant={r.statusCode ? STATE_VARIANTS[r.statusCode] : undefined}
+                      />
                     </TableCell>
                   )}
                   {cols.applicationType && (
@@ -526,11 +523,7 @@ const TenureApplicationPanel: FC<TenureApplicationPanelProps> = ({
                               <TableCell>{date(q.requestDate)}</TableCell>
                               <TableCell>{codeDesc(q.requestCode, q.requestDesc)}</TableCell>
                               <TableCell>
-                                {q.statusCode ? (
-                                  <StatusTag status={q.statusDesc ?? q.statusCode} />
-                                ) : (
-                                  '—'
-                                )}
+                                <StatusPill code={q.statusCode} description={q.statusDesc} />
                               </TableCell>
                               <TableCell>
                                 <UserName userId={q.acceptedUserId} />

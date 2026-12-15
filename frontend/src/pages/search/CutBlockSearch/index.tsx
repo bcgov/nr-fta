@@ -27,7 +27,7 @@ import { useNavigate } from 'react-router-dom';
 import ClientComboBox from '@/components/ClientComboBox';
 import { EmptyState } from '@/components/EmptyState/EmptyState';
 import ExportCsvButton from '@/components/ExportCsvButton';
-import { statusCodeVariant } from '@/components/StatusTag/statusCodes';
+import { statusCodeVariant, statusLabel } from '@/components/StatusTag/statusCodes';
 import { StatusTag } from '@/components/StatusTag/StatusTag';
 import { useNotification } from '@/context/notification/useNotification';
 import { useFormDistrictDefault } from '@/hooks/useDefaultOrgUnit';
@@ -517,7 +517,10 @@ const CutBlockSearch: FC = () => {
                                         <TableCell key={cell.id}>
                                           {value ? (
                                             <StatusTag
-                                              status={value}
+                                              status={statusLabel(
+                                                value,
+                                                statuses.find((o) => o.code === value)?.description,
+                                              )}
                                               variant={statusCodeVariant(value)}
                                             />
                                           ) : (

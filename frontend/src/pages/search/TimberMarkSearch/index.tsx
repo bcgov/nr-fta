@@ -31,7 +31,7 @@ import ClientComboBox from '@/components/ClientComboBox';
 import { EmptyState } from '@/components/EmptyState/EmptyState';
 import ExportCsvButton from '@/components/ExportCsvButton';
 import ManagementUnitComboBox from '@/components/ManagementUnitComboBox';
-import { statusCodeVariant } from '@/components/StatusTag/statusCodes';
+import { statusCodeVariant, statusLabel } from '@/components/StatusTag/statusCodes';
 import { StatusTag } from '@/components/StatusTag/StatusTag';
 import { useNotification } from '@/context/notification/useNotification';
 import { useFormDistrictDefault } from '@/hooks/useDefaultOrgUnit';
@@ -827,7 +827,7 @@ const TimberMarkSearch: FC = () => {
                                         <TableCell key={cell.id}>
                                           {value ? (
                                             <StatusTag
-                                              status={names.get(value) || value}
+                                              status={statusLabel(value, names.get(value))}
                                               variant={statusCodeVariant(value)}
                                             />
                                           ) : (

@@ -15,6 +15,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import AsyncBoundary from '@/components/AsyncBoundary';
 import SectionTile from '@/components/SectionTile';
+import StatusPill from '@/components/StatusTag/StatusPill';
 import Tombstone from '@/components/Tombstone';
 import { useAuth } from '@/context/auth/useAuth';
 import { useNotification } from '@/context/notification/useNotification';
@@ -197,9 +198,10 @@ const SuspendBlocks: FC = () => {
                                 </TableCell>
                                 <TableCell>{b.cutBlockId}</TableCell>
                                 <TableCell>
-                                  {b.statusDescription
-                                    ? `${b.statusCode} - ${b.statusDescription}`
-                                    : b.statusCode}
+                                  <StatusPill
+                                    code={b.statusCode}
+                                    description={b.statusDescription}
+                                  />
                                 </TableCell>
                                 <TableCell>{date(b.plannedHarvestDate)}</TableCell>
                                 <TableCell>{b.plannedGrossArea ?? '—'}</TableCell>

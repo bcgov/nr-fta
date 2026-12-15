@@ -14,6 +14,7 @@ import { Link, useParams } from 'react-router-dom';
 
 import AsyncBoundary from '@/components/AsyncBoundary';
 import RangeTenureExportButton from '@/components/RangeTenureExportButton';
+import StatusPill from '@/components/StatusTag/StatusPill';
 import Tombstone from '@/components/Tombstone';
 import { useAuth } from '@/context/auth/useAuth';
 import { useApiResource } from '@/hooks/useApiResource';
@@ -29,7 +30,7 @@ import { canEdit as canEditTenures } from '@/routes/access';
 import { getRangeTenureDetail } from '@/services/range_tenure_detail';
 import { exportRangeTenureFile } from '@/services/rangeTenureExport';
 
-import { dash, statusTagType, yesNo } from './format';
+import { dash, yesNo } from './format';
 import HistoryPanel from './HistoryPanel';
 import LandBasePanel from './LandBasePanel';
 import RangeClientsPanel from './RangeClientsPanel';
@@ -183,11 +184,7 @@ const RangeTenureDetail: FC = () => {
                 { label: 'Type', value: dash(data.fileTypeCode) },
                 {
                   label: 'Status',
-                  value: (
-                    <Tag type={statusTagType(data.fileStatusSt)}>
-                      {data.fileStatusDesc ?? dash(data.fileStatusSt)}
-                    </Tag>
-                  ),
+                  value: <StatusPill code={data.fileStatusSt} description={data.fileStatusDesc} />,
                 },
                 { label: 'Status Date', value: dash(data.fileStatusDate) },
                 { label: 'Admin Org', value: orgUnitName(data.adminOrgUnitNo) },

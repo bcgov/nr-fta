@@ -24,6 +24,7 @@ final class TenureDetailsForm {
 
   private final Map<String, String> v;
   private final boolean validLicenceToCutType;
+  private final boolean spatialLocation;
 
   /**
    * @param getOutput             FTA_100_TENURE.GET's outputs
@@ -31,8 +32,18 @@ final class TenureDetailsForm {
    *                              Purpose is {@code p_b05_purpose} rather than {@code p_purpose_code}
    */
   TenureDetailsForm(Map<String, String> getOutput, boolean validLicenceToCutType) {
+    this(getOutput, validLicenceToCutType, false);
+  }
+
+  /**
+   * @param spatialLocation whether the file has a spatial map feature whose reference name GET
+   *                        shows as Location ({@link TenureDetailsLookups#locationFromSpatial})
+   */
+  TenureDetailsForm(
+      Map<String, String> getOutput, boolean validLicenceToCutType, boolean spatialLocation) {
     this.v = new HashMap<>(getOutput);
     this.validLicenceToCutType = validLicenceToCutType;
+    this.spatialLocation = spatialLocation;
     normalize();
   }
 
@@ -230,9 +241,12 @@ final class TenureDetailsForm {
     return typeIn("B05", "B06", "B07") && status().startsWith("P");
   }
 
-  /** S01/S02: Location is the approved spatial's reference name, not an entered value. */
+  /**
+   * S01/S02 with a spatial map feature: Location is the feature's reference name, not an entered
+   * value. Without one, GET shows the stored location, so an edit sticks.
+   */
   boolean locationFromSpatial() {
-    return typeIn("S01", "S02");
+    return typeIn("S01", "S02") && spatialLocation;
   }
 
   boolean showMarkAdditional() {
@@ -357,8 +371,9 @@ final class TenureDetailsForm {
       f.add("p_deciduous_aac");
     }
     if (yes("p_show_location_and_area_ind")) {
-      // S01/S02: GET reads Location from the spatial reference name (GET_LOCATION_AND_AREA),
-      // so an edit would be saved and then overwritten on the next read — shown, not opened.
+      // S01/S02 with a spatial map feature: GET reads Location from the feature's reference name
+      // (GET_LOCATION_AND_AREA), so an edit would be saved and then overwritten on the next
+      // read — shown, not opened. Without one, Location is editable as in legacy.
       if (!locationFromSpatial()) {
         f.add("p_permit_block_location");
       }

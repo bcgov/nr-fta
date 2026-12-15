@@ -14,6 +14,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import AsyncBoundary from '@/components/AsyncBoundary';
 import { EmptyState } from '@/components/EmptyState/EmptyState';
 import { statusCodeVariant } from '@/components/StatusTag/statusCodes';
+import StatusPill from '@/components/StatusTag/StatusPill';
 import Tombstone from '@/components/Tombstone';
 import { useAuth } from '@/context/auth/useAuth';
 import { useApiResource } from '@/hooks/useApiResource';
@@ -112,7 +113,12 @@ const MarkDetail: FC = () => {
                     ? `${mark.clientNumber}${mark.clientLocnCode ? ` / ${mark.clientLocnCode}` : ''}`
                     : '—',
                 },
-                { label: 'Status', value: mark.markStatusDesc || mark.markStatusCode || '—' },
+                {
+                  label: 'Status',
+                  value: (
+                    <StatusPill code={mark.markStatusCode} description={mark.markStatusDesc} />
+                  ),
+                },
               ]}
             />
             {/* Carbon's <Tabs> renders no DOM of its own, so the grey full-bleed

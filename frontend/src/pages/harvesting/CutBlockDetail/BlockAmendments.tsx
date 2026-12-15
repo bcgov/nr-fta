@@ -12,6 +12,7 @@ import { useCallback, type FC } from 'react';
 
 import AsyncBoundary from '@/components/AsyncBoundary';
 import { EmptyState } from '@/components/EmptyState/EmptyState';
+import StatusPill from '@/components/StatusTag/StatusPill';
 import { useApiResource } from '@/hooks/useApiResource';
 import { getBlockAmendments } from '@/services/tenure_amendments';
 import { formatDate } from '@/utils/formatDate';
@@ -72,7 +73,9 @@ const BlockAmendments: FC<{ forestFileId: string; cbSkey: number }> = ({
                       <TableCell>{num(a.grossArea)}</TableCell>
                       <TableCell>{num(a.cruiseVolume)}</TableCell>
                       <TableCell>{date(a.applicationDate)}</TableCell>
-                      <TableCell>{a.statusCode ?? '—'}</TableCell>
+                      <TableCell>
+                        <StatusPill code={a.statusCode} />
+                      </TableCell>
                       <TableCell>{date(a.statusDate)}</TableCell>
                       <TableCell>{a.reasonCode ?? '—'}</TableCell>
                     </TableRow>

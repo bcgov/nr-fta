@@ -15,6 +15,7 @@ import { useCallback, useState, type FC } from 'react';
 import AsyncBoundary from '@/components/AsyncBoundary';
 import DetailTile from '@/components/DetailTile';
 import { EmptyState } from '@/components/EmptyState/EmptyState';
+import StatusPill from '@/components/StatusTag/StatusPill';
 import { useNotification } from '@/context/notification/useNotification';
 import { useApiResource } from '@/hooks/useApiResource';
 import {
@@ -129,7 +130,10 @@ const HarvestHistoryView: FC<{ fetcher: () => Promise<TenureHarvestHistory> }> =
                 fields={[
                   { label: 'Oldest Billing Accessed', value: dash(data.oldestBillingAccessed) },
                   { label: 'Fixed/Adjustable Rate', value: dash(data.adjustQuarterlyInd) },
-                  { label: 'Appraisal Status', value: dash(data.appraisalStatus) },
+                  {
+                    label: 'Appraisal Status',
+                    value: <StatusPill code={data.appraisalStatus} />,
+                  },
                   {
                     label: 'Cruised Net (m³)',
                     value: volume(data.netCruiseVolume),

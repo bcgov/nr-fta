@@ -253,20 +253,25 @@ class TenureDetailsLogicTest {
         .contains("Zone is mandatory.");
   }
 
-  /** #33: S01/S02 Location is the spatial's name, which GET re-reads: shown, not opened. */
+  /**
+   * #33: S01/S02 Location with a spatial map feature is the feature's name, which GET re-reads:
+   * shown, not opened. Without one GET shows the stored location, so it opens as in legacy.
+   */
   @Test
-  void keepsTheSpatialLocationOfS01AndS02ReadOnly() {
+  void keepsOnlyTheSpatialLocationOfS01AndS02ReadOnly() {
     for (String type : List.of("S01", "S02")) {
       Map<String, String> v = a01();
       v.put("p_file_type_code", type);
       v.put("p_show_location_and_area_ind", "Y");
-      assertThat(new TenureDetailsForm(v, false).editableFields(null))
+      assertThat(new TenureDetailsForm(v, false, true).editableFields(null))
           .doesNotContain("p_permit_block_location");
+      assertThat(new TenureDetailsForm(v, false, false).editableFields(null))
+          .contains("p_permit_block_location");
     }
     Map<String, String> v = a01();
     v.put("p_file_type_code", "B05");
     v.put("p_show_location_and_area_ind", "Y");
-    assertThat(new TenureDetailsForm(v, false).editableFields(null))
+    assertThat(new TenureDetailsForm(v, false, true).editableFields(null))
         .contains("p_permit_block_location");
   }
 

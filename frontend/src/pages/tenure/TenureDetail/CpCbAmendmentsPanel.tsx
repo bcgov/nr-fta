@@ -15,8 +15,7 @@ import { Link } from 'react-router-dom';
 import AsyncBoundary from '@/components/AsyncBoundary';
 import DetailTile from '@/components/DetailTile';
 import { EmptyState } from '@/components/EmptyState/EmptyState';
-import { statusCodeVariant } from '@/components/StatusTag/statusCodes';
-import StatusTag from '@/components/StatusTag/StatusTag';
+import StatusPill from '@/components/StatusTag/StatusPill';
 import { useApiResource } from '@/hooks/useApiResource';
 import {
   getBlockAmendments,
@@ -92,14 +91,7 @@ const BlockAmendmentsView: FC<{
                 { label: 'Timber Mark', value: dash(data.timberMark) },
                 {
                   label: 'Block Status',
-                  value: data.blockStatusCode ? (
-                    <StatusTag
-                      status={data.blockStatus ?? data.blockStatusCode}
-                      variant={statusCodeVariant(data.blockStatusCode)}
-                    />
-                  ) : (
-                    '—'
-                  ),
+                  value: <StatusPill code={data.blockStatusCode} description={data.blockStatus} />,
                 },
                 { label: 'Status Date', value: date(data.blockStatusDate) },
                 { label: 'Planned Net Area (ha)', value: num(data.plannedNetArea), rowStart: true },
@@ -131,7 +123,9 @@ const BlockAmendmentsView: FC<{
                         <TableCell>{num(a.grossArea)}</TableCell>
                         <TableCell>{num(a.cruiseVolume)}</TableCell>
                         <TableCell>{date(a.applicationDate)}</TableCell>
-                        <TableCell>{dash(a.statusCode)}</TableCell>
+                        <TableCell>
+                          <StatusPill code={a.statusCode} />
+                        </TableCell>
                         <TableCell>{date(a.statusDate)}</TableCell>
                         <TableCell>{dash(a.reasonCode)}</TableCell>
                         <TableCell>

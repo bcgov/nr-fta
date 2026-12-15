@@ -15,8 +15,7 @@ import { useState, type FC } from 'react';
 
 import { EmptyState } from '@/components/EmptyState/EmptyState';
 import { Modal } from '@/components/Modal';
-import { statusCodeVariant } from '@/components/StatusTag/statusCodes';
-import StatusTag from '@/components/StatusTag/StatusTag';
+import StatusPill from '@/components/StatusTag/StatusPill';
 import UserName from '@/components/UserName';
 import { useNotification } from '@/context/notification/useNotification';
 import { addAmendment, type MarkAmendment } from '@/services/mark_detail';
@@ -151,14 +150,7 @@ const AmendmentsPanel: FC<Props> = ({ id, byCertificate, rows, canAdd, onAdded }
                     <TableRow key={`${a.amendRequestDate ?? 'amd'}-${i}`}>
                       <TableCell>{dash(formatDate(a.amendRequestDate))}</TableCell>
                       <TableCell>
-                        {a.prvMrkAmdStsSt ? (
-                          <StatusTag
-                            status={a.prvMrkAmdStsDesc ?? a.prvMrkAmdStsSt}
-                            variant={statusCodeVariant(a.prvMrkAmdStsSt)}
-                          />
-                        ) : (
-                          '—'
-                        )}
+                        <StatusPill code={a.prvMrkAmdStsSt} description={a.prvMrkAmdStsDesc} />
                       </TableCell>
                       <TableCell className="detail-tab__long-text">
                         {dash(a.requestedChanges)}

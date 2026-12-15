@@ -6,6 +6,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import AsyncBoundary from '@/components/AsyncBoundary';
 import ConfirmationModal from '@/components/ConfirmationModal';
 import SectionTile from '@/components/SectionTile';
+import StatusPill from '@/components/StatusTag/StatusPill';
 import Tombstone from '@/components/Tombstone';
 import { useAuth } from '@/context/auth/useAuth';
 import { useNotification } from '@/context/notification/useNotification';
@@ -181,13 +182,16 @@ const BlockSuspension: FC = () => {
                 { label: 'Cut Block', value: data.cutBlockId },
                 {
                   label: 'Status',
-                  value: data.statusDescription
-                    ? `${data.statusCode} - ${data.statusDescription}`
-                    : data.statusCode,
+                  value: <StatusPill code={data.statusCode} description={data.statusDescription} />,
                 },
                 {
                   label: 'Pre-suspension Status',
-                  value: suspension?.preStatusDescription ?? suspension?.preStatusCode ?? '—',
+                  value: (
+                    <StatusPill
+                      code={suspension?.preStatusCode}
+                      description={suspension?.preStatusDescription}
+                    />
+                  ),
                 },
                 { label: 'CP Issue', value: date(data.permitIssueDate) },
                 { label: 'CP Expiry', value: date(data.permitExpiryDate) },

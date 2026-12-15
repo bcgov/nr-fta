@@ -15,8 +15,7 @@ import BusyIcon from '@/components/BusyIcon';
 import DetailTile, { type DetailField } from '@/components/DetailTile';
 import ManagementUnitComboBox from '@/components/ManagementUnitComboBox';
 import { Modal } from '@/components/Modal';
-import { statusCodeVariant } from '@/components/StatusTag/statusCodes';
-import StatusTag from '@/components/StatusTag/StatusTag';
+import StatusPill from '@/components/StatusTag/StatusPill';
 import { useNotification } from '@/context/notification/useNotification';
 import {
   getAllManagementUnits,
@@ -588,8 +587,9 @@ const MarkApplicationPanel: FC<Props> = ({
       ? `${mark.mapReferenceReg ?? '—'} / ${mark.mapReferenceComp ?? '—'}`
       : '—';
   const amendment = shownAmendment(mark);
-  const statusTag = (code: string | null, desc: string | null) =>
-    code ? <StatusTag status={desc ?? code} variant={statusCodeVariant(code)} /> : '—';
+  const statusTag = (code: string | null, desc: string | null) => (
+    <StatusPill code={code} description={desc} />
+  );
 
   const statusOptions = (rules?.statusOptions ?? []).map((code) => ({
     code,
@@ -692,9 +692,9 @@ const MarkApplicationPanel: FC<Props> = ({
           label: 'Timber Mark Status',
           value: (
             <span>
-              <StatusTag
-                status={codes.statuses.find((o) => o.code === 'HN')?.description ?? 'HN'}
-                variant={statusCodeVariant('HN')}
+              <StatusPill
+                code="HN"
+                description={codes.statuses.find((o) => o.code === 'HN')?.description}
               />
               <span className="detail-edit__pending"> on save</span>
             </span>
