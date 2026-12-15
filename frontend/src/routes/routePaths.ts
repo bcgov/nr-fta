@@ -132,13 +132,6 @@ const NAV: MenuSection[] = [
         label: 'Range Tenure Search',
         path: '/search/range-tenure',
       },
-      // Not on the legacy menu: FTA006 was reachable only from within the
-      // Range screens. It has a search screen here, so it is offered directly.
-      {
-        id: 'search-range-unit',
-        label: 'Range Units',
-        path: '/search/range-unit',
-      },
       // Legacy: Admin > Range Admin Functions > Manage Zone.
       { id: 'admin-range-zone', label: 'Manage Zone', path: '/admin/range-zone' },
       // Legacy: Admin > Range Billing Menu > Calculate Range Bills > these four.

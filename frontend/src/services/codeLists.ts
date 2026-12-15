@@ -171,9 +171,6 @@ export const getFileSources = () => list('file-sources');
 /** Map notation types — only relevant when the file type is `M01`. */
 export const getMapNotationTypes = () => list('map-notation-types');
 
-/** Range unit statuses, for the FTA006 range unit / pasture search. */
-export const getRangeUnitStatuses = () => list('range-unit-statuses');
-
 /** Cut block statuses, for the FTA003 cut block search. */
 export const getBlockStatuses = () => list('block-statuses');
 

@@ -63,12 +63,6 @@ export const PAGES = {
     navId: 'search-range-tenure',
     section: 'Range',
   },
-  rangeUnitSearch: {
-    path: '/search/range-unit',
-    heading: /Range Unit \/ Pasture Search/i,
-    navId: 'search-range-unit',
-    section: 'Range',
-  },
   applicationMetrics: {
     path: '/search/metrics',
     heading: /Application Metrics/i,

@@ -7,6 +7,7 @@ import ca.bc.gov.nrs.fta.shared.sql.ClientNameSql;
 import ca.bc.gov.nrs.fta.shared.sql.ColumnSort;
 import ca.bc.gov.nrs.fta.shared.sql.SearchIds;
 import java.sql.Types;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
@@ -21,9 +22,9 @@ import org.springframework.web.server.ResponseStatusException;
  * <p>Ports the legacy Oracle package {@code THE.FTA_001R_TENR_SRCH} (Range
  * Tenure Search) to a native query against the shared {@code THE} schema. The
  * SELECT / FROM list mirrors the package body's {@code GET_LIST} procedure and
- * the WHERE clause mirrors {@code BUILD_WHERE_CLAUSE} — each filter is applied
- * only when its bind value is supplied (NVL-style), matching the legacy
- * behaviour. Column selection matches the package's {@code rec_tenure_results}
+ * the WHERE clause mirrors {@code BUILD_WHERE_CLAUSE} — each filter is written in
+ * only when its value is supplied, as legacy did. Unlike legacy, any number of
+ * criteria may be given, none included (legacy required two). Column selection matches the package's {@code rec_tenure_results}
  * record.
  *
  * <p>The client name matches as BUILD_WHERE_CLAUSE did: {@code client_name || ', ' ||
@@ -73,60 +74,114 @@ public class RangeTenureSearchService {
              NVL(tt.current_expiry_dt, tt.initial_expiry_dt) AS expiry_date
       """;
 
-  private static final String FROM_WHERE =
-      """
-        FROM the.prov_forest_use pfu
-        LEFT OUTER JOIN the.tenure_file_status_code sts
-               ON pfu.file_status_st = sts.tenure_file_status_code
-        LEFT OUTER JOIN the.range_tenure rt
-               ON pfu.forest_file_id = rt.forest_file_id
-        LEFT OUTER JOIN the.org_unit ou
-               ON rt.admin_forest_district_no = ou.org_unit_no
-        LEFT OUTER JOIN the.tenure_term tt
-               ON pfu.forest_file_id = tt.forest_file_id
-        LEFT OUTER JOIN the.forest_file_client fcl
-               ON fcl.forest_file_id = pfu.forest_file_id
-        LEFT OUTER JOIN the.file_client_type_code fclt
-               ON fclt.file_client_type_code = fcl.forest_file_client_type_code
-        LEFT OUTER JOIN the.v_client_public fc
-               ON fc.client_number = fcl.client_number
-        LEFT OUTER JOIN the.range_provision rp
-               ON rp.forest_file_id = pfu.forest_file_id
-              AND :provisionCriteria = 'Y'
-       WHERE (:regionNo IS NULL OR pfu.forest_region = :regionNo)
-         AND (:districtNo IS NULL OR rt.admin_forest_district_no = :districtNo)
-         AND (:forestFileId IS NULL OR pfu.forest_file_id LIKE :forestFileId || '%')
-         AND (:mgmtUnitType IS NULL OR pfu.mgmt_unit_type = :mgmtUnitType)
-         AND (:mgmtUnitId IS NULL OR pfu.mgmt_unit_id = :mgmtUnitId)
-         AND (:zone IS NULL OR pfu.district_admin_zone = :zone)
-         AND ((:fileTypeCode IS NULL AND (pfu.file_type_code LIKE 'E%' OR pfu.file_type_code LIKE 'H%'))
-              OR pfu.file_type_code = :fileTypeCode)
-         AND (:fileStatus IS NULL OR pfu.file_status_st = :fileStatus)
-         AND (:issueDateFrom IS NULL OR tt.legal_effective_dt >= TO_DATE(:issueDateFrom, 'YYYY-MM-DD'))
-         AND (:issueDateTo IS NULL OR tt.legal_effective_dt <= TO_DATE(:issueDateTo, 'YYYY-MM-DD'))
-         AND (:expiryDateFrom IS NULL
-              OR NVL(tt.current_expiry_dt, tt.initial_expiry_dt) >= TO_DATE(:expiryDateFrom, 'YYYY-MM-DD'))
-         AND (:expiryDateTo IS NULL
-              OR NVL(tt.current_expiry_dt, tt.initial_expiry_dt) <= TO_DATE(:expiryDateTo, 'YYYY-MM-DD'))
-         AND (:clientNumber IS NULL OR fcl.client_number = :clientNumber)
-         AND (:clientLocnCode IS NULL OR fcl.client_locn_code = :clientLocnCode)
-         AND ((:fileClientType IS NULL AND fcl.forest_file_client_type_code = 'A')
-              OR fcl.forest_file_client_type_code = :fileClientType)
-         AND (:clientName IS NULL
-              OR fc.client_name || ', ' || fc.legal_first_name || ' ' || fc.legal_middle_name
-                 LIKE :clientName)
-         AND (:provisionYear IS NULL OR rp.calendar_year = :provisionYear)
-         AND (:authorizedUseFrom IS NULL OR rp.authorized_use >= :authorizedUseFrom)
-         AND (:authorizedUseTo IS NULL OR rp.authorized_use <= :authorizedUseTo)
-         AND (:temporaryIncreaseFrom IS NULL OR rp.temp_increase >= :temporaryIncreaseFrom)
-         AND (:temporaryIncreaseTo IS NULL OR rp.temp_increase <= :temporaryIncreaseTo)
-         AND (:billableNonUseFrom IS NULL OR rp.non_use_billable >= :billableNonUseFrom)
-         AND (:billableNonUseTo IS NULL OR rp.non_use_billable <= :billableNonUseTo)
-         AND (:nonBillableNonUseFrom IS NULL OR rp.non_use_nonbillable >= :nonBillableNonUseFrom)
-         AND (:nonBillableNonUseTo IS NULL OR rp.non_use_nonbillable <= :nonBillableNonUseTo)
-         AND (:totalAnnualUseFrom IS NULL OR rp.total_annual_use >= :totalAnnualUseFrom)
-         AND (:totalAnnualUseTo IS NULL OR rp.total_annual_use <= :totalAnnualUseTo)
-      """;
+  /**
+   * The FROM and WHERE for one set of criteria, written with only the filters entered.
+   *
+   * <p>Legacy's BUILD_WHERE_CLAUSE likewise added only the entered filters. One generic
+   * {@code (:x IS NULL OR col = :x)} statement would leave Oracle a single plan for every
+   * combination, unable to use the indexes a narrow search needs, which matters now that the
+   * search runs with any number of criteria, none included.
+   *
+   * <p>The count joins only what filters or can repeat a row (terms, client rows, provision
+   * years); the lookups the page shows (status, org unit, client type, client) are one row or
+   * none per row, so leaving them out cannot change the count.
+   *
+   * @param p        the bind values from {@link #criteria}; a null value means "not entered"
+   * @param forCount true for the count, which needs no display joins
+   */
+  static String fromWhere(MapSqlParameterSource p, boolean forCount) {
+    boolean district = entered(p, "districtNo");
+    boolean clientName = entered(p, "clientName");
+    boolean provision = entered(p, "provisionCriteria") && "Y".equals(p.getValue("provisionCriteria"));
+
+    StringBuilder from = new StringBuilder("  FROM the.prov_forest_use pfu\n");
+    if (!forCount) {
+      from.append("  LEFT OUTER JOIN the.tenure_file_status_code sts\n")
+          .append("         ON pfu.file_status_st = sts.tenure_file_status_code\n");
+    }
+    if (!forCount || district) {
+      from.append("  LEFT OUTER JOIN the.range_tenure rt\n")
+          .append("         ON pfu.forest_file_id = rt.forest_file_id\n");
+    }
+    if (!forCount) {
+      from.append("  LEFT OUTER JOIN the.org_unit ou\n")
+          .append("         ON rt.admin_forest_district_no = ou.org_unit_no\n");
+    }
+    from.append("  LEFT OUTER JOIN the.tenure_term tt\n")
+        .append("         ON pfu.forest_file_id = tt.forest_file_id\n")
+        // Legacy's client type filter (blank meaning the main licensee 'A') drops every file
+        // without a matching client row, so this join is inner.
+        .append("  JOIN the.forest_file_client fcl\n")
+        .append("         ON fcl.forest_file_id = pfu.forest_file_id\n")
+        .append("        AND fcl.forest_file_client_type_code = :fileClientType\n");
+    if (!forCount) {
+      from.append("  LEFT OUTER JOIN the.file_client_type_code fclt\n")
+          .append("         ON fclt.file_client_type_code = fcl.forest_file_client_type_code\n");
+    }
+    if (!forCount || clientName) {
+      from.append(clientName ? "  JOIN" : "  LEFT OUTER JOIN")
+          .append(" the.v_client_public fc\n")
+          .append("         ON fc.client_number = fcl.client_number\n");
+    }
+    // Legacy joined RANGE_PROVISION only when one of its criteria was entered: joined
+    // otherwise, a tenure would repeat once per provision year. Every provision filter
+    // rejects a missing row, so the join is inner.
+    if (provision) {
+      from.append("  JOIN the.range_provision rp\n")
+          .append("         ON rp.forest_file_id = pfu.forest_file_id\n");
+    }
+
+    List<String> where = new ArrayList<>();
+    // A blank file type means the range types, E* and H*.
+    where.add(!entered(p, "fileTypeCode")
+        ? "(pfu.file_type_code LIKE 'E%' OR pfu.file_type_code LIKE 'H%')"
+        : "pfu.file_type_code = :fileTypeCode");
+    addIf(where, p, "regionNo", "pfu.forest_region = :regionNo");
+    addIf(where, p, "districtNo", "rt.admin_forest_district_no = :districtNo");
+    addIf(where, p, "forestFileId", "pfu.forest_file_id LIKE :forestFileId || '%'");
+    addIf(where, p, "mgmtUnitType", "pfu.mgmt_unit_type = :mgmtUnitType");
+    addIf(where, p, "mgmtUnitId", "pfu.mgmt_unit_id = :mgmtUnitId");
+    addIf(where, p, "zone", "pfu.district_admin_zone = :zone");
+    addIf(where, p, "fileStatus", "pfu.file_status_st = :fileStatus");
+    addIf(where, p, "issueDateFrom",
+        "tt.legal_effective_dt >= TO_DATE(:issueDateFrom, 'YYYY-MM-DD')");
+    addIf(where, p, "issueDateTo",
+        "tt.legal_effective_dt <= TO_DATE(:issueDateTo, 'YYYY-MM-DD')");
+    addIf(where, p, "expiryDateFrom",
+        "NVL(tt.current_expiry_dt, tt.initial_expiry_dt) >= TO_DATE(:expiryDateFrom, 'YYYY-MM-DD')");
+    addIf(where, p, "expiryDateTo",
+        "NVL(tt.current_expiry_dt, tt.initial_expiry_dt) <= TO_DATE(:expiryDateTo, 'YYYY-MM-DD')");
+    addIf(where, p, "clientNumber", "fcl.client_number = :clientNumber");
+    addIf(where, p, "clientLocnCode", "fcl.client_locn_code = :clientLocnCode");
+    addIf(where, p, "clientName",
+        "fc.client_name || ', ' || fc.legal_first_name || ' ' || fc.legal_middle_name"
+            + " LIKE :clientName");
+    addIf(where, p, "provisionYear", "rp.calendar_year = :provisionYear");
+    addIf(where, p, "authorizedUseFrom", "rp.authorized_use >= :authorizedUseFrom");
+    addIf(where, p, "authorizedUseTo", "rp.authorized_use <= :authorizedUseTo");
+    addIf(where, p, "temporaryIncreaseFrom", "rp.temp_increase >= :temporaryIncreaseFrom");
+    addIf(where, p, "temporaryIncreaseTo", "rp.temp_increase <= :temporaryIncreaseTo");
+    addIf(where, p, "billableNonUseFrom", "rp.non_use_billable >= :billableNonUseFrom");
+    addIf(where, p, "billableNonUseTo", "rp.non_use_billable <= :billableNonUseTo");
+    addIf(where, p, "nonBillableNonUseFrom",
+        "rp.non_use_nonbillable >= :nonBillableNonUseFrom");
+    addIf(where, p, "nonBillableNonUseTo", "rp.non_use_nonbillable <= :nonBillableNonUseTo");
+    addIf(where, p, "totalAnnualUseFrom", "rp.total_annual_use >= :totalAnnualUseFrom");
+    addIf(where, p, "totalAnnualUseTo", "rp.total_annual_use <= :totalAnnualUseTo");
+
+    return from + " WHERE " + String.join("\n   AND ", where) + "\n";
+  }
+
+  private static void addIf(
+      List<String> where, MapSqlParameterSource p, String param, String condition) {
+    if (entered(p, param)) {
+      where.add(condition);
+    }
+  }
+
+  private static boolean entered(MapSqlParameterSource p, String param) {
+    return p.hasValue(param) && p.getValue(param) != null;
+  }
 
   // The legacy sort is org unit then file. A file can carry several client rows
   // and tenure terms, so the rest of the key breaks those ties — without it
@@ -157,12 +212,12 @@ public class RangeTenureSearchService {
    * OFFSET rewrite can trip over: ORA-00918), with the legacy key trailing to break ties.
    * Without one, the legacy order.
    */
-  private static String resultsQuery(String sort) {
+  private static String resultsQuery(String sort, String fromWhere) {
     String columnSort = ColumnSort.expression(sort, SORT_COLUMNS);
     if (columnSort == null) {
-      return SELECT_COLUMNS + FROM_WHERE + ORDER_BY;
+      return SELECT_COLUMNS + fromWhere + ORDER_BY;
     }
-    return "SELECT * FROM (\n" + SELECT_COLUMNS + FROM_WHERE + ")\n ORDER BY " + columnSort
+    return "SELECT * FROM (\n" + SELECT_COLUMNS + fromWhere + ")\n ORDER BY " + columnSort
         + ", org_unit_code, forest_file_id, client_number, client_locn_code,"
         + " file_client_type_desc, issue_date, expiry_date";
   }
@@ -257,7 +312,8 @@ public class RangeTenureSearchService {
         nonBillableNonUseFrom, nonBillableNonUseTo,
         totalAnnualUseFrom, totalAnnualUseTo);
 
-    Long total = jdbc.queryForObject("SELECT COUNT(*)\n" + FROM_WHERE, params, Long.class);
+    Long total = jdbc.queryForObject(
+        "SELECT COUNT(*)\n" + fromWhere(params, true), params, Long.class);
     long totalElements = total == null ? 0L : total;
 
     MapSqlParameterSource pageParams = new MapSqlParameterSource()
@@ -266,7 +322,7 @@ public class RangeTenureSearchService {
         .addValue("size", size);
 
     List<RangeTenureSearchDto> rows = jdbc.query(
-        resultsQuery(sort)
+        resultsQuery(sort, fromWhere(params, false))
             + "\n OFFSET :offset ROWS FETCH NEXT :size ROWS ONLY",
         pageParams,
         (rs, rowNum) -> new RangeTenureSearchDto(
@@ -326,7 +382,9 @@ public class RangeTenureSearchService {
         .addValue("clientName", RangeTenureSearchRules.clientName(clientName))
         .addValue("clientNumber", blankToNull(clientNumber))
         .addValue("clientLocnCode", blankToNull(clientLocnCode))
-        .addValue("fileClientType", blankToNull(fileClientType))
+        // Blank means the main licensee, as BUILD_WHERE_CLAUSE defaulted it.
+        .addValue("fileClientType",
+            blankToNull(fileClientType) == null ? "A" : fileClientType)
         .addValue("fileStatus", blankToNull(fileStatus))
         .addValue("mgmtUnitType", blankToNull(mgmtUnitType))
         .addValue("mgmtUnitId", blankToNull(mgmtUnitId))
@@ -348,8 +406,7 @@ public class RangeTenureSearchService {
 
     addOrgUnitFilter(params, orgUnitNo);
 
-    // Legacy joins RANGE_PROVISION only when one of its criteria is entered.
-    // Joined unconditionally, a tenure would repeat once per provision year.
+    // Legacy joins RANGE_PROVISION only when one of its criteria is entered (fromWhere).
     boolean provisionCriteria = java.util.stream.Stream.of(
             provisionYear, authorizedUseFrom, authorizedUseTo,
             temporaryIncreaseFrom, temporaryIncreaseTo,

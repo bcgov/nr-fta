@@ -39,9 +39,7 @@ import TenureLanding from './pages/tenure/TenureLanding';
 import MarkList from './pages/marks/MarkList';
 import MarkDetail from './pages/marks/MarkDetail';
 import RangeTenureSearch from './pages/search/RangeTenureSearch';
-import RangeUnitSearch from './pages/search/RangeUnitSearch';
 import RangeTenureDetail from './pages/range/RangeTenureDetail';
-import RangeUnitDetail from './pages/range/RangeUnitDetail';
 import TimberMarkSearch from './pages/search/TimberMarkSearch';
 import ClientSearch from './pages/search/ClientSearch';
 import ManagementUnitSearch from './pages/search/ManagementUnitSearch';
@@ -131,7 +129,6 @@ export default function App() {
           <Route path="/search/timber-mark" element={guarded(withLayout(<TimberMarkSearch />))} />
           <Route path="/search/cut-block" element={guarded(withLayout(<CutBlockSearch />))} />
           <Route path="/search/range-tenure" element={guarded(withLayout(<RangeTenureSearch />))} />
-          <Route path="/search/range-unit" element={guarded(withLayout(<RangeUnitSearch />))} />
           <Route path="/search/metrics" element={guarded(withLayout(<ApplicationMetrics />))} />
           <Route path="/submissions/upload" element={guarded(withLayout(<SubmissionUpload />))} />
           <Route path="/search/client" element={guarded(withLayout(<ClientSearch />))} />
@@ -177,7 +174,6 @@ export default function App() {
 
           {/* ── Range ──────────────────────────────────────────────── */}
           <Route path="/range/:agreementId" element={guarded(withLayout(<RangeTenureDetail />))} />
-          <Route path="/range-unit/:unitId" element={guarded(withLayout(<RangeUnitDetail />))} />
 
           {/* ── Admin (FTA_ADMIN only) ─────────────────────────────── */}
           <Route path="/admin/audit" element={guarded(withLayout(<AuditReport />))} />

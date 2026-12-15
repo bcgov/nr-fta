@@ -80,12 +80,6 @@ const formatCellText = (value: string | null | undefined) =>
 
 const EMPTY_FORM: RangeTenureSearchParams = {};
 
-/** Legacy requires at least two criteria before it will run this search. */
-const MIN_CRITERIA = 2;
-
-/** Form keys that are not counted as criteria. */
-const NOT_CRITERIA: (keyof RangeTenureSearchParams)[] = ['page', 'size', 'sort', 'clientLocnCode'];
-
 /** The client types range files use: Licensee, Joint Venture/Partner, Previous Main Licensee
  * and Previous Joint Venture/Partner. */
 const RANGE_CLIENT_TYPES = new Set(['A', 'B', 'C', 'P']);
@@ -218,16 +212,7 @@ const RangeTenureSearch: FC = () => {
 
   const runSearch = useCallback(
     async (nextPage: number, nextSize: number, criteria: RangeTenureSearchParams = form) => {
-      // A picked client is one criterion, as legacy counted the client field's number and not
-      // its location.
-      const filled = Object.entries(criteria).filter(
-        ([k, v]) =>
-          !NOT_CRITERIA.includes(k as keyof RangeTenureSearchParams) && v !== undefined && v !== '',
-      ).length;
-      if (filled < MIN_CRITERIA) {
-        setError('At least two criteria must be selected to search.');
-        return;
-      }
+      // Unlike legacy (two criteria at least), any criteria will do, none included.
       if (
         criteria.issueDateFrom &&
         criteria.issueDateTo &&

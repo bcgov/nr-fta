@@ -75,7 +75,7 @@ Legend: ✅ allowed · ❌ not allowed · 👁 view only · ⚠️ allowed with 
 | **Tenures** › Tenure List | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ |
 | Tenures › Upload Submission | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Private Marks** › Application List | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ |
-| **Range** › Range Tenure Search, Range Units | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ | ✅ |
+| **Range** › Range Tenure Search | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ | ✅ |
 | Range › Manage Zone, billing (680, 685, 686, 690, 695), Rates and Fees, Archive Tenures | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ |
 | **Apportionment** › Management Units, Licences, Linkages, Reports | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ |
 | **Administration** › Audit Report, Annual Rents and Fees, Timber Mark Transfer | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
@@ -91,7 +91,7 @@ Pinned by `frontend/e2e/role-access.spec.ts:83-168`.
 | Tenure search and export | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ |
 | Timber mark search and export | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ |
 | Harvesting authority, cut block, client, management unit search and export | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ |
-| Range tenure and range unit search and export | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ | ✅ |
+| Range tenure search and export | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ | ✅ |
 | Application Metrics Export | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 
 ### 4.2 Tenure and its tabs
@@ -189,7 +189,6 @@ district), Rng HQ, or Rng Dist for its districts.
 | Land base: add, update, remove | ✅ | ✅ | ⚠️ | ❌ | ❌ | Editable |
 | Shared tabs: files, clients (FTA920), applications | ✅ | 👁 | 👁 | 👁 | 👁 | — |
 | Notes | ✅ | ✅ | ✅ | ✅ | ❌ | As tenure notes |
-| Range unit / pasture: add, save, delete | ✅ | ✅ | ⚠️ | ❌ | ❌ | Unit's district editable |
 | Manage Zone: view, add | ✅ | ✅ | ❌ | ❌ | ❌ | Add: administers the district |
 | Archive Tenures | ✅ | ✅ | ❌ | ❌ | ❌ | Every affected district administered |
 | Billing 680, 685, 686, 690 | ✅ | ✅ | ❌ | ❌ | ❌ | Scoped Admin: own districts only |

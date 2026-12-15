@@ -341,25 +341,6 @@ public class ApiAuthorizationCustomizer implements
             RoleConstants.ADMIN_AUTHORITY, RoleConstants.RANGE_HEADQUARTERS_AUTHORITY,
             RoleConstants.RANGE_DISTRICT_AUTHORITY);
 
-    // FTA630 Maintain Range Unit / Pasture (add, save and delete a range unit and its pastures) —
-    // FTA_ADMIN or either range role; which districts each may write is RangeUnitWriteService
-    // (mayEditRangeDistrict). Must appear BEFORE the generic write rules.
-    authorize
-        .requestMatchers(HttpMethod.POST, "/api/fta/range-units", "/api/fta/range-units/**")
-        .hasAnyAuthority(
-            RoleConstants.ADMIN_AUTHORITY, RoleConstants.RANGE_HEADQUARTERS_AUTHORITY,
-            RoleConstants.RANGE_DISTRICT_AUTHORITY);
-    authorize
-        .requestMatchers(HttpMethod.PUT, "/api/fta/range-units/**")
-        .hasAnyAuthority(
-            RoleConstants.ADMIN_AUTHORITY, RoleConstants.RANGE_HEADQUARTERS_AUTHORITY,
-            RoleConstants.RANGE_DISTRICT_AUTHORITY);
-    authorize
-        .requestMatchers(HttpMethod.DELETE, "/api/fta/range-units/**")
-        .hasAnyAuthority(
-            RoleConstants.ADMIN_AUTHORITY, RoleConstants.RANGE_HEADQUARTERS_AUTHORITY,
-            RoleConstants.RANGE_DISTRICT_AUTHORITY);
-
     // Write operations — FTA_ADMIN only
     authorize
         .requestMatchers(HttpMethod.POST, "/api/**")
@@ -411,15 +392,12 @@ public class ApiAuthorizationCustomizer implements
             RoleConstants.HARVEST_AUTH_SENIOR_AUTHORITY,
             RoleConstants.HARVEST_AUTH_DISTRICT_AUTHORITY);
 
-    // Range tenure and range unit search and detail — the generic GET roles plus both range
-    // roles. Must appear BEFORE the generic GET /api/** rule, which excludes the range roles.
+    // Range tenure search and detail — the generic GET roles plus both range roles. Must appear BEFORE the generic GET /api/** rule, which excludes the range roles.
     authorize
         .requestMatchers(
             HttpMethod.GET,
             "/api/fta/range-tenures",
-            "/api/fta/range-tenures/**",
-            "/api/fta/range-units",
-            "/api/fta/range-units/**")
+            "/api/fta/range-tenures/**")
         .hasAnyAuthority(
             RoleConstants.ADMIN_AUTHORITY,
             RoleConstants.VIEWER_AUTHORITY,

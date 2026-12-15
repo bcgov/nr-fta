@@ -79,8 +79,6 @@ class RangeAuthorizationRulesTest {
     "GET, /api/fta/range-tenures/RAN1/history, " + ADMIN + ", 404",
     "GET, /api/fta/range-tenures/RAN1/history, " + TIMBER_MARK + ", 403",
     "GET, /api/fta/range-tenures/RAN1, " + DISTRICT + ", 404",
-    "GET, /api/fta/range-units, " + DISTRICT + ", 404",
-    "GET, /api/fta/range-units/1, " + DISTRICT + ", 404",
     "GET, /api/fta/range-tenures/RAN1, " + SENIOR + ", 404",
     "GET, /api/fta/range-tenures/RAN1, " + VIEWER + ", 404",
     "GET, /api/fta/range-tenures/RAN1, " + HARVEST + ", 404",
@@ -153,16 +151,6 @@ class RangeAuthorizationRulesTest {
     "GET, /api/fta/admin/rents-fees/report, " + SENIOR + ", 403",
     "GET, /api/fta/admin/rents-fees/report, " + DISTRICT + ", 403",
     "GET, /api/fta/admin/rents-fees/report, " + VIEWER + ", 403",
-    // FTA630 range unit / pasture writes: FTA_ADMIN and both range roles (districts: the service).
-    "POST, /api/fta/range-units, " + DISTRICT + ", 404",
-    "PUT, /api/fta/range-units/RU1, " + DISTRICT + ", 404",
-    "DELETE, /api/fta/range-units/RU1, " + SENIOR + ", 404",
-    "POST, /api/fta/range-units/RU1/pastures, " + SENIOR + ", 404",
-    "PUT, /api/fta/range-units/RU1/pastures/01, " + DISTRICT + ", 404",
-    "DELETE, /api/fta/range-units/RU1/pastures/01, " + ADMIN + ", 404",
-    "POST, /api/fta/range-units, " + VIEWER + ", 403",
-    "PUT, /api/fta/range-units/RU1, " + HARVEST + ", 403",
-    "DELETE, /api/fta/range-units/RU1, " + TIMBER_MARK + ", 403",
   })
   void enforcesTheRoleMatrix(String method, String path, String role, int expected)
       throws Exception {

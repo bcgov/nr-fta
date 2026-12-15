@@ -151,8 +151,8 @@ The summary across the top shows **District**, **Timber Mark**,
 Below it are six tabs:
 
 - **Mark application**: the **Mark summary** and **Administration** cards,
-  and the buttons **Snapshot**, **Submit to Headquarters**, **Print** and
-  **Edit**.
+  and the buttons **Print**, **Submit to Headquarters**, **Edit** and
+  **Snapshot**.
 - **Land index**: where the mark may be used. Headquarters keeps it; you
   can view it.
 - **Associated clients**: the mark's licensees and agents.

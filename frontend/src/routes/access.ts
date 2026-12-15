@@ -26,9 +26,8 @@ import type { FamLoginUser, ROLE_TYPE } from '@/context/auth/types';
  *   FTA_VIEWER              all except Admin,             read-only (GET only)
  *                           Application Metrics Export
  *                           and Apportionment
- *   FTA_RANGE_              Range Tenure Search +         range reads; range file edits in its
- *     DISTRICT_ADMIN        Range Units, the range        districts (mayEditRangeDistrict)
- *                           details
+ *   FTA_RANGE_              Range Tenure Search, the      range reads; range file edits in its
+ *     DISTRICT_ADMIN        range details                 districts (mayEditRangeDistrict)
  *   FTA_RANGE_              as district, plus the range   range file edits in every district;
  *     HEADQUARTERS_ADMIN    admin + billing screens       range admin and billing
  *                           (631, 640, 680-699)
@@ -218,13 +217,8 @@ export function mayEditRangeRates(user: FamLoginUser | null | undefined): boolea
   return isUnscopedRangeAdmin(user);
 }
 
-/** The range pages both range roles open: the two searches and their details. */
-const RANGE_PAGES: readonly string[] = [
-  '/search/range-tenure',
-  '/search/range-unit',
-  '/range/:agreementId',
-  '/range-unit/:unitId',
-];
+/** The range pages both range roles open: the range tenure search and a range tenure. */
+const RANGE_PAGES: readonly string[] = ['/search/range-tenure', '/range/:agreementId'];
 
 /**
  * The range admin and billing pages, open to FTA_RANGE_HEADQUARTERS_ADMIN as well as FTA_ADMIN: 631

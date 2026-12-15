@@ -869,17 +869,17 @@ const MarkApplicationPanel: FC<Props> = ({
           <p className="detail-edit__strap">All fields are required unless marked optional.</p>
         ) : (
           <>
-            <Button
-              kind="tertiary"
-              size="sm"
-              renderIcon={Camera}
-              disabled={snapping}
-              onClick={() => void onSnapshot()}
-            >
-              {snapping ? 'Taking snapshot…' : 'Snapshot'}
-            </Button>
             {canEdit && rules && (
               <>
+                <Button
+                  kind="tertiary"
+                  size="sm"
+                  renderIcon={Printer}
+                  disabled={!printable || printing || submitting}
+                  onClick={() => void onPrint()}
+                >
+                  {printing ? 'Printing…' : 'Print'}
+                </Button>
                 <Button
                   kind="tertiary"
                   size="sm"
@@ -903,15 +903,6 @@ const MarkApplicationPanel: FC<Props> = ({
                 <Button
                   kind="tertiary"
                   size="sm"
-                  renderIcon={Printer}
-                  disabled={!printable || printing || submitting}
-                  onClick={() => void onPrint()}
-                >
-                  {printing ? 'Printing…' : 'Print'}
-                </Button>
-                <Button
-                  kind="tertiary"
-                  size="sm"
                   renderIcon={Edit}
                   disabled={!rules.editable || printing || submitting}
                   onClick={onEdit}
@@ -920,6 +911,15 @@ const MarkApplicationPanel: FC<Props> = ({
                 </Button>
               </>
             )}
+            <Button
+              kind="tertiary"
+              size="sm"
+              renderIcon={Camera}
+              disabled={snapping}
+              onClick={() => void onSnapshot()}
+            >
+              {snapping ? 'Taking snapshot…' : 'Snapshot'}
+            </Button>
           </>
         )}
       </div>

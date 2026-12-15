@@ -102,7 +102,7 @@ when the role is missing.
 | `tenure.spec.ts` | real | search to tenure, every tab; back link; add-permit and add-tenure validation |
 | `harvest.spec.ts` | real | permit and cut block: every tab, edit dialogs, Delete's confirmation, assign marks, suspend, re-label |
 | `marks.spec.ts` | real | list to private mark, every tab; the new application dialog |
-| `range.spec.ts` | real | range tenure with every tab; range unit |
+| `range.spec.ts` | real | range tenure with every tab |
 | `admin.spec.ts` | real | audit report; transfer and archive stay disabled until they are ready |
 | `role-access.spec.ts` | none | all six roles: menu, route guard, harvest actions; no role; signed out |
 
