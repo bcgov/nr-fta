@@ -153,11 +153,6 @@ public class CodeListController {
     return ResponseEntity.ok(codeListService.mapNotationTypes());
   }
 
-  @GetMapping("/range-unit-statuses")
-  public ResponseEntity<List<CodeOptionDto>> rangeUnitStatuses() {
-    return ResponseEntity.ok(codeListService.rangeUnitStatuses());
-  }
-
   /**
    * Range zones, optionally narrowed to one district. The only code list that
    * takes a filter — the range tenure screen reloads it when the org unit

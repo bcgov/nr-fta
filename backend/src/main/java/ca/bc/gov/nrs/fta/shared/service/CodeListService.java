@@ -59,7 +59,7 @@ public class CodeListService {
    * <p>Ordering is on the code, which is also the order the labels read in, so
    * the prefixes run A01, A02, B01 down the list. The two lists that do not use
    * this helper — org units and range zones — compose the same shape in their
-   * own SQL; range unit statuses show their description alone.
+   * own SQL.
    */
   private static String codeSql(String column, String table) {
     return """
@@ -260,23 +260,6 @@ public class CodeListService {
     return jdbc.query(
         codeSql("map_notation_type_code", "the.map_notation_type_code"), MAPPER);
   }
-
-  /**
-   * Range unit statuses, for the FTA006 range unit / pasture search and the range unit page.
-   * Labelled by description alone, without the usual code prefix.
-   */
-  @Cacheable(cacheNames = CodeListCacheConfiguration.CODE_LISTS, key = "#root.methodName")
-  public List<CodeOptionDto> rangeUnitStatuses() {
-    return jdbc.query(RANGE_UNIT_STATUSES_SQL, MAPPER);
-  }
-
-  static final String RANGE_UNIT_STATUSES_SQL = """
-      SELECT range_unit_status_code AS code,
-             description
-        FROM the.range_unit_status_code
-       WHERE SYSDATE BETWEEN effective_date AND expiry_date
-       ORDER BY range_unit_status_code
-      """;
 
   /**
    * Range zones, for the FTA001R range tenure search.

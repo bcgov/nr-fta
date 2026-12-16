@@ -75,7 +75,7 @@ public class RoleConstants {
   public static final String RANGE_HEADQUARTERS_AUTHORITY = "FTA_RANGE_HEADQUARTERS_ADMIN";
 
   /**
-   * CSS role / Spring authority for range district staff: reads range tenures and range units,
+   * CSS role / Spring authority for range district staff: reads range tenures,
    * and edits range files administered by its district (legacy {@code FTA_DIST_RANGE_TECH}).
    * FAM may grant it district-scoped ({@code FTA_RANGE_DISTRICT_ADMIN_DISTRICT-DCC}); unscoped,
    * it covers every district. See {@link LoggedUserHelper#mayEditRangeDistrict}.

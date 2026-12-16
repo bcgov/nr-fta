@@ -41,11 +41,6 @@ const SEARCHES: { name: string; def: PageDef; criteria: (page: Page) => Promise<
     },
   },
   {
-    name: 'range units',
-    def: PAGES.rangeUnitSearch,
-    criteria: (page) => chooseOption(page, '#ru-org-unit'),
-  },
-  {
     name: 'clients',
     def: PAGES.clientSearch,
     criteria: (page) => page.locator('#cl-last-name').fill('SMITH'),
@@ -88,17 +83,6 @@ test.describe('the searches refuse what legacy refused', () => {
       .getByRole('button', { name: 'Search', exact: true })
       .click();
     await expect(page.getByText('Enter at least one search criterion.')).toBeVisible();
-  });
-
-  test('a range unit search needs an organization unit', async ({ page }) => {
-    await gotoPage(page, PAGES.rangeUnitSearch);
-    // The user's default org unit may have filled it in (and searched); empty it first.
-    await page.locator('select#ru-org-unit').selectOption('');
-    await page
-      .locator('form.fsp-search__form')
-      .getByRole('button', { name: 'Search', exact: true })
-      .click();
-    await expect(page.getByText('Administration organization unit is required.')).toBeVisible();
   });
 });
 

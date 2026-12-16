@@ -123,14 +123,10 @@ test.describe('the menu', () => {
       if (SECTIONS[role].includes('Range')) {
         await openNavSection(page, 'Range');
         await expect(page.getByTestId('side-nav-link-search-range-tenure')).toBeVisible();
-        await expect(page.getByTestId('side-nav-link-search-range-unit')).toBeVisible();
       }
 
       if (role === RANGE_DISTRICT) {
-        await expect(sideNav(page).getByRole('link')).toHaveText([
-          'Range Tenure Search',
-          'Range Units',
-        ]);
+        await expect(sideNav(page).getByRole('link')).toHaveText(['Range Tenure Search']);
       }
 
       // Application Metrics Export is the harvest roles' and FTA_ADMIN's, not the range roles'.
@@ -275,7 +271,6 @@ test.describe('the route guard', () => {
     { path: '/search/harvesting-authority', deniedTo: MARK_ROLES },
     { path: '/search/cut-block', deniedTo: MARK_ROLES },
     { path: '/search/range-tenure', deniedTo: MARK_ROLES, range: 'all' },
-    { path: '/search/range-unit', deniedTo: MARK_ROLES, range: 'all' },
     // Application Metrics Export: FTA_ADMIN and the harvest roles only.
     { path: '/search/metrics', deniedTo: [...MARK_ROLES, VIEWER] },
     { path: `/range/${RANGE_FILE_ID}`, deniedTo: MARK_ROLES, range: 'all' },
