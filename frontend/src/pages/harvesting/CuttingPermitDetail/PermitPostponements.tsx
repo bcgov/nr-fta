@@ -199,8 +199,8 @@ const PermitPostponements: FC<Props> = ({ cp, onChanged }) => {
                     <TableHead>
                       <TableRow>
                         <TableHeader>Previous CP Expiry</TableHeader>
-                        <TableHeader>Start</TableHeader>
-                        <TableHeader>Expiry</TableHeader>
+                        <TableHeader>Postponement Start</TableHeader>
+                        <TableHeader>Postponement Expiry</TableHeader>
                         <TableHeader>Term</TableHeader>
                         <TableHeader>Rescinded</TableHeader>
                         <TableHeader>Actions</TableHeader>

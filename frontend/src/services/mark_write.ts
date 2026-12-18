@@ -1,4 +1,4 @@
-import { apiPost } from './http';
+import { apiPost, apiPut } from './http';
 
 /**
  * Mirrors the backend MarkApplicationRequest (ca.bc.gov.nrs.fta.mark.dto) — the
@@ -52,4 +52,22 @@ export function addMarkNote(
     `/api/fta/marks/${encodeURIComponent(id)}/notes${query}`,
     { note },
   );
+}
+
+/**
+ * PUT /api/fta/marks/{id}/notes/{noteId} — change a note's text. Only the note's author may;
+ * the backend refuses anyone else.
+ */
+export function updateMarkNote(
+  id: string,
+  noteId: number,
+  note: string,
+  revisionCount: number,
+  byCertificate = false,
+): Promise<void> {
+  const query = byCertificate ? '?by=certificate' : '';
+  return apiPut<void>(`/api/fta/marks/${encodeURIComponent(id)}/notes/${noteId}${query}`, {
+    note,
+    revisionCount,
+  });
 }

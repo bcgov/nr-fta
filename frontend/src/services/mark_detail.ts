@@ -49,6 +49,11 @@ export interface MarkNote {
   entryUserid: string | null;
   entryTimestamp: string | null; // ISO date-time
   note: string | null;
+  /** What an edit names. */
+  noteId: number | null;
+  revisionCount: number | null;
+  /** Whether the current user wrote it (and may write notes): only its author may change it. */
+  canEdit: boolean;
 }
 
 export interface MarkDetail {

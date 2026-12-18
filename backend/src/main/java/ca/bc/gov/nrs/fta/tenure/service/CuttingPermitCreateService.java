@@ -32,7 +32,9 @@ import org.springframework.web.server.ResponseStatusException;
  *   <li>the CP ID passes {@code FTA_EDIT_CP_ID} (per-file-type rules, no duplicate);
  *   <li>the term is at most 48 months (60 for an A11) — FTA902's rule for permits issued
  *       after Nov 3 2003 — and the marking instrument is given unless the method is E;
- *   <li>salvage is SSS for an A31, and for an A01/A41 whose licence is for salvage (SNRFL).
+ *   <li>salvage is SSS for an A31, and for an A01/A41 whose licence is for salvage (SNRFL);
+ *   <li>the permit is on an A11 (BCER) tenure, or it is small scale salvage: salvage type SSS
+ *       and no spatial data for the CP ID ({@link #addProblems}).
  * </ul>
  *
  * <p>The permit starts PE, as ESF's do, with the quota type {@code FTA_DEFAULT_QUOTA_TYPE}
@@ -43,6 +45,35 @@ import org.springframework.web.server.ResponseStatusException;
  */
 @Service
 public class CuttingPermitCreateService {
+
+  static final String ADD_ONLY_A11_OR_SSS =
+      "Only an A11 (BCER) cutting permit or a small scale salvage (SSS) cutting permit can be"
+          + " added here. Other cutting permits come in through a submission.";
+  static final String HAS_SPATIAL =
+      "This cutting permit has spatial data from a submission, so it comes in through that"
+          + " submission.";
+
+  private static final String SPATIAL_EXISTS_SQL =
+      "SELECT the.fta_spatial_exists(:forestFileId, :cpId) FROM dual";
+
+  /**
+   * Not in legacy's code: its FTA902 help said only A11 permits are created online, the rest
+   * through ESF, but no check enforced it. Ministry staff asked (2026-12-18) to allow A11 and SSS
+   * only — small scale salvage under 50 m3 with no spatial. A permit has no volume, so the 50 m3
+   * is not checked; spatial is {@code FTA_SPATIAL_EXISTS} for the CP ID (an approved or inbox
+   * submission's features), as FTA902 uses it.
+   *
+   * @return the refusals; empty when the permit may be added
+   */
+  static List<String> addProblems(String fileType, String salvage, boolean spatialExists) {
+    if ("A11".equals(fileType)) {
+      return List.of();
+    }
+    if (!"SSS".equals(salvage)) {
+      return List.of(ADD_ONLY_A11_OR_SSS);
+    }
+    return spatialExists ? List.of(HAS_SPATIAL) : List.of();
+  }
 
   /** ESF's starting status for a new harvesting authority (create_harvest_auth). */
   private static final String NEW_STATUS = "PE";
@@ -209,6 +240,11 @@ public class CuttingPermitCreateService {
         && "Y".equals(tenure.get("salvage_ind")) && !"SSS".equals(salvage)) {
       e.add("Salvage type for this CP must be SSS if the Forest Licence is for salvage (SNRFL).");
     }
+    boolean spatialExists = !"A11".equals(fileType) && cpId != null && cpId.length() <= 3
+        && "Y".equals(jdbc.queryForObject(SPATIAL_EXISTS_SQL,
+            new MapSqlParameterSource("forestFileId", forestFileId).addValue("cpId", cpId),
+            String.class));
+    e.addAll(addProblems(fileType, salvage, spatialExists));
     if (salvage != null && !codeExists("the.salvage_type_code", "salvage_type_code", salvage)) {
       e.add("Salvage Type " + salvage + " is not a current code.");
     }

@@ -42,7 +42,8 @@ class MarkSnapshotReportTest {
             LocalDate.of(2024, 1, 15), "HN", "HN - Approved", 1, "IDIR\\JSMITH",
             new BigDecimal("70"), "Area change", LocalDate.of(2024, 1, 20))),
         List.of(new MarkDetailDto.Note(
-            "IDIR\\JSMITH", LocalDateTime.of(2024, 2, 1, 9, 30), "Called the holder.")),
+            "IDIR\\JSMITH", LocalDateTime.of(2024, 2, 1, 9, 30), "Called the holder.", 1L, 1L,
+            false)),
         null);
   }
 

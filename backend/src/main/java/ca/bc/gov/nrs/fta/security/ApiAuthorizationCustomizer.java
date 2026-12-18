@@ -191,13 +191,14 @@ public class ApiAuthorizationCustomizer implements
             RoleConstants.ADMIN_AUTHORITY, RoleConstants.TIMBER_MARK_HEADQUARTERS_AUTHORITY,
             RoleConstants.TIMBER_MARK_DISTRICT_AUTHORITY);
 
-    // Saving a private mark (FTA510) — FTA_ADMIN or either timber mark role; which fields the
-    // save accepts is MarkEditRules. Must appear BEFORE the generic PUT /api/** rule.
+    // Saving a private mark (FTA510), or changing one of its notes — FTA_ADMIN or either timber
+    // mark role; which fields the save accepts is MarkEditRules, and a note only its author. Must appear BEFORE the generic PUT /api/** rule.
     authorize
         .requestMatchers(HttpMethod.PUT,
             "/api/fta/marks/*",
             "/api/fta/marks/*/land-index/*",
-            "/api/fta/marks/*/clients/*")
+            "/api/fta/marks/*/clients/*",
+            "/api/fta/marks/*/notes/*")
         .hasAnyAuthority(
             RoleConstants.ADMIN_AUTHORITY, RoleConstants.TIMBER_MARK_HEADQUARTERS_AUTHORITY,
             RoleConstants.TIMBER_MARK_DISTRICT_AUTHORITY);

@@ -84,7 +84,9 @@ while the browser tab stays open.
    with their **Timber Mark**, **District**, **Status**, **Issue Date**,
    **Expiry Date**, **Extend Date** and **Salvage**.
 3. Select **Add cutting permit**. The button is available on timber tenures
-   (file types starting with A).
+   (file types starting with A). You can add only an A11 (BCER) permit or a
+   small scale salvage (SSS) permit under 50 m³ with no spatial data. Other
+   permits come in through a submission.
 4. Complete the **Add cutting permit** dialog:
    - **Cutting Permit ID**: up to 3 characters. The tenure type may allow
      fewer, and the ID can't already be in use on the tenure.
@@ -96,12 +98,14 @@ while the browser tab stays open.
    - **Compliance Method** and **Marking Instrument**. They start as full
      standard marking with a hammer. The instrument is optional only for
      method E.
-   - **Salvage Type (optional)**. It is always SSS for an A31, and must be
-     SSS when the forest licence is for salvage.
+   - **Salvage Type**. On an A11 it is optional. On any other tenure it is
+     always SSS and can't be changed.
    - **Cascade Split (optional)**. Leave it as **District's default** unless
      told otherwise.
    - **Deciduous**, **Catastrophic** and **Cruise Based**: **No** or **Yes**.
      They start as **No**.
+   On any tenure other than an A11, FTA refuses the permit if a submission
+   has already sent spatial data for that cutting permit ID.
 5. Select **Add cutting permit**.
 
 FTA generates the permit's timber mark from the tenure and confirms it in the
@@ -121,7 +125,7 @@ The tabs are:
 
 | Tab | What it shows |
 |---|---|
-| **Details** | **Permit details** (including the area, **Zone**, **Land Region** and **Geographic Location**), **Issuance conditions** (including the fee, **Within Fibre Recovery Zone**, **Deciduous**, **Catastrophic** and **Cruise Based** answers), and **Term and status** (status, tenure term, issue, expiry and extension dates, extension reason and count). The area is **Schedule B (ha)** on file types A02, A04, A44, A28 and A29, with **Schedule A (ha)** (private land) beside it, and **Area (ha)** on the rest. |
+| **Details** | **Permit details** (including the area, **Zone**, **Land Region** and **Geographic Location**), **Issuance conditions** (including the fee, **Within Fibre Recovery Zone**, **Deciduous**, **Catastrophic** and **Cruise Based** answers), and **Term and status** (status and status date; issue date, tenure term and expiry; extension date, reason and count). The area is **Schedule B (ha)** on file types A02, A04, A44, A28 and A29, with **Schedule A (ha)** (private land) beside it, and **Area (ha)** on the rest. |
 | **Cut blocks** | The permit's blocks with their status, salvage type, harvest dates and areas. Select a block to open it. Blocks are added on the tenure's **Cut block** tab. |
 | **Harvest history** | What has been billed to the permit's timber mark, by calendar year. **Print Mark Report** downloads the mark's billing as a PDF, by species and billing type. |
 | **Conditions** | The permit's issuance conditions. |
@@ -229,8 +233,8 @@ To remove one, select its delete icon and confirm **Delete**.
    are about to UPDATE a postponement period. Are you sure?").
 
 The permit moves to status **HP** and its expiry date is pushed out. The
-table keeps each postponement's **Previous CP Expiry**, **Start**,
-**Expiry**, **Term** and whether it was **Rescinded**.
+table keeps each postponement's **Previous CP Expiry**, **Postponement Start**,
+**Postponement Expiry**, **Term** and whether it was **Rescinded**.
 
 To change or remove a postponement while the permit is **HP**, use the
 **Update postponement** (edit) or **Delete postponement** icon on its row.

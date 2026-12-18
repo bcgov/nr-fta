@@ -334,13 +334,17 @@ Saving a cancelled mark doesn't change who signs its certificate.
 To reinstate a cancelled mark, select **Edit**, set **Timber Mark Status**
 back to HI (or to PI, DD or DV) and save.
 
-### Add a note
+### Add or change a note
 
 1. Open the **Notes** tab and select **Add note**.
 2. Enter the **Note** and select **Add note**.
 
-Notes are added to the mark's forest file and can't be changed afterwards.
-An application that has no forest file yet can't take notes.
+Notes are added to the mark's forest file. An application that has no forest
+file yet can't take notes.
+
+To correct a note you wrote, select **Update** on its row, change the
+**Note** and select **Save**. Only the person who wrote a note can change
+it; on anyone else's note, **Update** is disabled.
 
 ### Transfer a timber mark
 
@@ -422,5 +426,6 @@ Mark types B15 and B16 can only be viewed; no actions are available on them.
 | Add or update clients | At HI, PI or PA | Same |
 | Request an amendment | On an HI mark | Same |
 | Add a note | Yes | Yes |
+| Change a note | Only one you wrote | Only one you wrote |
 | Submit to Headquarters | No; districts do this | No |
 | Transfer a timber mark | No | Yes |

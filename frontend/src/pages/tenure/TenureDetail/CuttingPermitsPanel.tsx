@@ -97,6 +97,10 @@ interface Props {
  * Adding creates the permit as ESF's tenure-application load did (legacy's own
  * Add New never saved one): status PE, with a timber mark the backend generates
  * by the tenure's file type, after FTA902's checks.
+ *
+ * Only an A11 (BCER) permit or a small scale salvage (SSS) one can be added; the rest come in
+ * through a submission. Not enforced in legacy (its FTA902 help said A11 only); asked for by
+ * ministry staff.
  */
 
 /** The table's columns; each header sorts by its key. */
@@ -127,7 +131,8 @@ const CuttingPermitsPanel: FC<Props> = ({ forestFileId, fileTypeCode, orgUnitCod
   // just sees it disabled.
   const allowed = canEdit && timberTenure;
   const maxTerm = fileTypeCode === 'A11' ? 60 : 48;
-  const salvageFixed = fileTypeCode === 'A31';
+  // Anything but an A11 can be added only as small scale salvage (SSS).
+  const salvageFixed = fileTypeCode !== 'A11';
 
   // Every permit is in the browser, so a header click sorts them here.
 
@@ -464,7 +469,11 @@ const CuttingPermitsPanel: FC<Props> = ({ forestFileId, fileTypeCode, orgUnitCod
               id="cp-salvage"
               labelText={salvageFixed ? 'Salvage Type' : 'Salvage Type (optional)'}
               value={form.salvage}
-              helperText={salvageFixed ? 'Always SSS for an A31.' : undefined}
+              helperText={
+                salvageFixed
+                  ? 'Only small scale salvage (SSS) permits can be added to this tenure.'
+                  : undefined
+              }
               disabled={saving || listsLoading || salvageFixed}
               onChange={(e) => set('salvage', e.target.value)}
             >
