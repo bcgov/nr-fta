@@ -5,4 +5,4 @@ package ca.bc.gov.nrs.fta.mark.dto;
  * /api/fta/marks/{id}/notes}). Mirrors the {@code p_note} input of the legacy
  * {@code FTA_970_FOREST_NOTE.ADD}.
  */
-public record MarkNoteRequest(String note) {}
+public record MarkNoteRequest(String note, Long revisionCount) {}

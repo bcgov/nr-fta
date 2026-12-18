@@ -108,7 +108,8 @@ public class MarkDetailController {
         markNumber, isCertificate(by), body.get("revisionCount"), districtUser,
         JwtPrincipalUtil.getAuditUserId(principal));
     return find(markNumber, by)
-        .map(mark -> mark.withEditRules(MarkEditRules.of(mark, true, districtUser)))
+        .map(mark -> mark.withEditRules(MarkEditRules.of(mark, true, districtUser),
+            JwtPrincipalUtil.getAuditUserId(principal)))
         .map(ResponseEntity::ok)
         .orElseGet(() -> ResponseEntity.notFound().build());
   }
@@ -319,8 +320,10 @@ public class MarkDetailController {
       Authentication authentication) {
     boolean canEdit = canEditMarks(authentication);
     boolean districtUser = isDistrictUser(authentication);
+    String userId = authentication instanceof JwtAuthenticationToken jwt
+        ? JwtPrincipalUtil.getAuditUserId(jwt) : null;
     return find(markNumber, by)
-        .map(mark -> mark.withEditRules(MarkEditRules.of(mark, canEdit, districtUser)))
+        .map(mark -> mark.withEditRules(MarkEditRules.of(mark, canEdit, districtUser), userId))
         .map(ResponseEntity::ok)
         .orElseGet(() -> ResponseEntity.notFound().build());
   }
@@ -338,7 +341,8 @@ public class MarkDetailController {
     // Re-read, so the client gets the saved record with its new revision counts and the
     // rules for its new status.
     return find(markNumber, by)
-        .map(mark -> mark.withEditRules(MarkEditRules.of(mark, true, districtUser)))
+        .map(mark -> mark.withEditRules(MarkEditRules.of(mark, true, districtUser),
+            JwtPrincipalUtil.getAuditUserId(principal)))
         .map(ResponseEntity::ok)
         .orElseGet(() -> ResponseEntity.notFound().build());
   }

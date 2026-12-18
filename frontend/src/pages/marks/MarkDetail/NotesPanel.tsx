@@ -1,4 +1,4 @@
-import { Add, AddComment } from '@carbon/icons-react';
+import { Add, AddComment, Edit } from '@carbon/icons-react';
 import {
   Button,
   Stack,
@@ -18,7 +18,7 @@ import { Modal } from '@/components/Modal';
 import UserName from '@/components/UserName';
 import { useNotification } from '@/context/notification/useNotification';
 import type { MarkNote } from '@/services/mark_detail';
-import { addMarkNote, MARK_NOTE_MAX_LENGTH } from '@/services/mark_write';
+import { addMarkNote, MARK_NOTE_MAX_LENGTH, updateMarkNote } from '@/services/mark_write';
 import { formatDate } from '@/utils/formatDate';
 
 /**
@@ -52,12 +52,17 @@ interface Props {
  * which the private-mark tab set shares with the tenure screens. Laid out as
  * the Land index, Associated clients and Amendments tabs: an empty state, or
  * the list (newest first) with an Add button above it, and a small modal to
- * add. Notes belong to the mark's forest file and are append-only; as in
- * legacy, an application without a forest file cannot take a note.
+ * add. Notes belong to the mark's forest file; as in legacy, an application
+ * without a forest file cannot take a note.
+ *
+ * A note's author, and only its author, can change it (Update on its row). Not in
+ * legacy, where notes were append-only: asked for by ministry staff.
  */
 const NotesPanel: FC<Props> = ({ id, byCertificate, forestFileId, notes, canAdd, onAdded }) => {
   const { display } = useNotification();
   const [open, setOpen] = useState(false);
+  /** The note being changed; null while adding one. */
+  const [editing, setEditing] = useState<MarkNote | null>(null);
   const [note, setNote] = useState('');
   const [showValidation, setShowValidation] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -73,7 +78,15 @@ const NotesPanel: FC<Props> = ({ id, byCertificate, forestFileId, notes, canAdd,
       : null;
 
   const openDialog = () => {
+    setEditing(null);
     setNote('');
+    setShowValidation(false);
+    setOpen(true);
+  };
+
+  const openEdit = (n: MarkNote) => {
+    setEditing(n);
+    setNote(n.note ?? '');
     setShowValidation(false);
     setOpen(true);
   };
@@ -89,14 +102,19 @@ const NotesPanel: FC<Props> = ({ id, byCertificate, forestFileId, notes, canAdd,
     }
     setSaving(true);
     try {
-      await addMarkNote(id, trimmed, byCertificate);
-      display({ kind: 'success', title: 'Note added.', timeout: 5000 });
+      if (editing?.noteId != null && editing.revisionCount != null) {
+        await updateMarkNote(id, editing.noteId, trimmed, editing.revisionCount, byCertificate);
+        display({ kind: 'success', title: 'Note updated.', timeout: 5000 });
+      } else {
+        await addMarkNote(id, trimmed, byCertificate);
+        display({ kind: 'success', title: 'Note added.', timeout: 5000 });
+      }
       setOpen(false);
       onAdded();
     } catch (err) {
       display({
         kind: 'error',
-        title: 'Could not add the note.',
+        title: editing ? 'Could not update the note.' : 'Could not add the note.',
         subtitle: err instanceof Error ? err.message : 'Request failed',
         timeout: 9000,
       });
@@ -142,6 +160,7 @@ const NotesPanel: FC<Props> = ({ id, byCertificate, forestFileId, notes, canAdd,
                     <TableHeader>Date</TableHeader>
                     <TableHeader>Note</TableHeader>
                     <TableHeader>Entered By</TableHeader>
+                    <TableHeader>Actions</TableHeader>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -153,6 +172,18 @@ const NotesPanel: FC<Props> = ({ id, byCertificate, forestFileId, notes, canAdd,
                       <TableCell className="mark-notes__text">{n.note || '—'}</TableCell>
                       <TableCell>
                         <UserName userId={n.entryUserid} />
+                      </TableCell>
+                      <TableCell>
+                        {/* Only the note's author can change it. */}
+                        <Button
+                          kind="ghost"
+                          size="sm"
+                          renderIcon={Edit}
+                          disabled={!n.canEdit || n.noteId == null}
+                          onClick={() => openEdit(n)}
+                        >
+                          Update
+                        </Button>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -169,13 +200,15 @@ const NotesPanel: FC<Props> = ({ id, byCertificate, forestFileId, notes, canAdd,
         passiveModal
         size="sm"
         className="detail-dialog"
-        modalHeading="Add note"
+        modalHeading={editing ? 'Update note' : 'Add note'}
         onRequestClose={closeDialog}
         preventCloseOnClickOutside
       >
         <Stack gap={5}>
           <p className="detail-dialog__subtitle">
-            Notes are added to the mark&apos;s forest file and cannot be changed afterwards.
+            {editing
+              ? 'Only you can change this note, as its author.'
+              : 'Notes are added to the mark\u2019s forest file. Only you can change a note you add.'}
           </p>
           <TextArea
             id="mark-note"
@@ -195,7 +228,7 @@ const NotesPanel: FC<Props> = ({ id, byCertificate, forestFileId, notes, canAdd,
             Cancel
           </Button>
           <Button kind="primary" disabled={saving} onClick={() => void submit()}>
-            {saving ? 'Adding…' : 'Add note'}
+            {editing ? (saving ? 'Saving…' : 'Save') : saving ? 'Adding…' : 'Add note'}
           </Button>
         </div>
       </Modal>

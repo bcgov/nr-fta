@@ -277,6 +277,8 @@ const CuttingPermitDetail: FC = () => {
     ? [
         { label: 'Status', value: <StatusPill code={cp.statusCode} description={cp.statusDesc} /> },
         { label: 'Status Date', value: date(cp.statusDate) },
+        // Three rows: status; issue, term and expiry; extension.
+        { label: 'Issued', value: date(cp.issueDate), rowStart: true },
         {
           label: 'Tenure Term',
           value:
@@ -284,9 +286,8 @@ const CuttingPermitDetail: FC = () => {
               ? `${cp.tenureTermYears ?? 0} yr ${cp.tenureTermMonths ?? 0} mo`
               : '—',
         },
-        { label: 'Issued', value: date(cp.issueDate) },
         { label: 'Expires', value: date(cp.expiryDate) },
-        { label: 'Extended', value: date(cp.extendDate) },
+        { label: 'Extended', value: date(cp.extendDate), rowStart: true },
         {
           label: 'Extension Reason',
           value: label(lookups.extendReasons, cp.extendReasonCode),

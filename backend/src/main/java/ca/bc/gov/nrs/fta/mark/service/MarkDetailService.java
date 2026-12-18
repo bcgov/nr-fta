@@ -253,7 +253,9 @@ public class MarkDetailService {
       """
       SELECT pn.entry_userid    AS entry_userid,
              pn.entry_timestamp AS entry_timestamp,
-             pn.note            AS note
+             pn.note            AS note,
+             pn.provforest_note_skey AS note_id,
+             pn.revision_count  AS revision_count
         FROM the.provforest_note pn
        WHERE pn.forest_file_id = :forestFileId
        ORDER BY pn.entry_timestamp DESC
@@ -391,7 +393,10 @@ public class MarkDetailService {
             (rs, rowNum) -> new MarkDetailDto.Note(
                 rs.getString("entry_userid"),
                 rs.getObject("entry_timestamp", java.time.LocalDateTime.class),
-                rs.getString("note")));
+                rs.getString("note"),
+                rs.getObject("note_id", Long.class),
+                rs.getObject("revision_count", Long.class),
+                false));
 
     return Optional.of(base.withLists(landIndex, clients, amendments, notes));
   }

@@ -159,6 +159,24 @@ public record MarkDetailDto(
     return "PI".equals(status) || "HN".equals(status);
   }
 
+  /**
+   * This record with the current user's edit rules attached, and each note marked editable when
+   * the user may write notes and wrote it.
+   */
+  public MarkDetailDto withEditRules(MarkEditRules rules, String userId) {
+    boolean mayWriteNotes = rules != null && rules.notes();
+    List<Note> marked = notes == null ? null : notes.stream()
+        .map(n -> n.withCanEdit(mayWriteNotes && isAuthor(n.entryUserid(), userId)))
+        .toList();
+    return withLists(landIndex, clients, amendments, marked).withEditRules(rules);
+  }
+
+  /** Whether {@code userId} entered a note: audit ids compared ignoring case. */
+  public static boolean isAuthor(String authorId, String userId) {
+    return authorId != null && userId != null && !userId.isBlank()
+        && authorId.trim().equalsIgnoreCase(userId.trim());
+  }
+
   /** This record with the current user's edit rules attached. */
   public MarkDetailDto withEditRules(MarkEditRules rules) {
     return new MarkDetailDto(
@@ -228,5 +246,17 @@ public record MarkDetailDto(
   public record Note(
       String entryUserid,
       LocalDateTime entryTimestamp,
-      String note) {}
+      String note,
+      /** PROVFOREST_NOTE_SKEY — what an edit names. */
+      Long noteId,
+      /** For the edit's optimistic lock. */
+      Long revisionCount,
+      /** Whether the current user may change it: its author only; set per request. */
+      boolean canEdit) {
+
+    /** This note with {@code canEdit} set. */
+    public Note withCanEdit(boolean value) {
+      return new Note(entryUserid, entryTimestamp, note, noteId, revisionCount, value);
+    }
+  }
 }
