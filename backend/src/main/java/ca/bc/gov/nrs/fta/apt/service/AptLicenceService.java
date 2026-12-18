@@ -4,6 +4,7 @@ import ca.bc.gov.nrs.fta.apt.dto.AptLicenceDto;
 import ca.bc.gov.nrs.fta.apt.dto.AptLicenceSearchParams;
 import ca.bc.gov.nrs.fta.apt.dto.AptLicenceUpdateRequest;
 import ca.bc.gov.nrs.fta.shared.dto.PagedResponse;
+import ca.bc.gov.nrs.fta.shared.sql.ColumnSort;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -282,7 +283,7 @@ public class AptLicenceService {
     if (sort == null || sort.isBlank()) {
       return licences;
     }
-    String[] parts = sort.trim().split("\\s*,\\s*");
+    String[] parts = ColumnSort.sortParts(sort);
     Function<AptLicenceDto, Comparable<?>> column = SORT_COLUMNS.get(parts[0]);
     String dir = parts.length == 2 ? parts[1].toLowerCase(Locale.ROOT) : "asc";
     if (column == null || parts.length > 2 || !(dir.equals("asc") || dir.equals("desc"))) {

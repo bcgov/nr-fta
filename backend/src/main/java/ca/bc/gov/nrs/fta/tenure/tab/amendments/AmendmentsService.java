@@ -101,7 +101,8 @@ public class AmendmentsService {
              ha.amend_reason_st,
              NVL2(tamf.map_feature_id, 'Y', 'N') AS image_ind,
              tamf.image_mime_type_code,
-             tamf.tenure_app_id
+             tamf.tenure_app_id,
+             tamf.map_feature_id
         FROM the.harvest_amend ha
         LEFT JOIN (SELECT a.map_feature_id, a.tenure_app_id, a.amendment_id,
                           a.image_mime_type_code, geom.cb_skey
@@ -174,7 +175,8 @@ public class AmendmentsService {
             rs.getString("amend_reason_st"),
             "Y".equals(rs.getString("image_ind")),
             rs.getString("image_mime_type_code"),
-            rs.getObject("tenure_app_id", Long.class)));
+            rs.getObject("tenure_app_id", Long.class),
+            rs.getObject("map_feature_id", Long.class)));
     try {
       return jdbc.queryForObject(
           BLOCK_SQL,

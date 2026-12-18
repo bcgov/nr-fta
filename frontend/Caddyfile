@@ -47,19 +47,18 @@
 		X-XSS-Protection "1;mode=block"
 		X-Content-Type-Options "nosniff"
 		Strict-Transport-Security "max-age=31536000"
-		Content-Security-Policy "default-src 'self' https://*.gov.bc.ca;;
-			script-src 'self'  https://*.gov.bc.ca ;
-			style-src 'self' https://fonts.googleapis.com https://use.fontawesome.com 'unsafe-inline';
-			font-src 'self' https://fonts.gstatic.com;
-			img-src 'self' data: https://fonts.googleapis.com https://www.w3.org https://*.gov.bc.ca https://*.tile.openstreetmap.org;
-			frame-ancestors 'self';
-			form-action 'self';
-			block-all-mixed-content;
-			connect-src 'self' https://*.gov.bc.ca wss://*.gov.bc.ca;"
+		# One line: a header value cannot hold line breaks.
+		# style-src has no 'unsafe-inline': the build ships its CSS as files, and React, Carbon and
+		# Leaflet set styles through the DOM, which CSP allows. img-src takes blob: for images
+		# fetched and shown in place (the Exhibit A dialog). base-uri, object-src, frame-ancestors
+		# and form-action have no default-src fallback, so each is set.
+		Content-Security-Policy "default-src 'self' https://*.gov.bc.ca; script-src 'self' https://*.gov.bc.ca; style-src 'self'; font-src 'self'; img-src 'self' data: blob: https://*.gov.bc.ca https://*.tile.openstreetmap.org; connect-src 'self' https://*.gov.bc.ca wss://*.gov.bc.ca; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'; upgrade-insecure-requests"
 		Referrer-Policy "same-origin"
 		Permissions-Policy "fullscreen=(self), camera=(), microphone=()"
 		Cross-Origin-Resource-Policy "cross-origin"
 		Cross-Origin-Opener-Policy "same-origin"
+		# credentialless rather than require-corp: map tiles load from other sites without CORP headers.
+		Cross-Origin-Embedder-Policy "credentialless"
 	}
 }
 :3001 {

@@ -41,10 +41,19 @@ const GUIDES = [
   { file: 'apportionment.md', out: 'FTA-Apportionment-Guide.pdf', title: 'Apportionment' },
 ];
 
+/** Strips tags until none remain, so a nested `<<b>b>` can't leave one behind. */
+const stripTags = (text) => {
+  let prev;
+  let out = text;
+  do {
+    prev = out;
+    out = out.replace(/<[^<>]*>/g, '');
+  } while (out !== prev);
+  return out.replace(/[<>]/g, '');
+};
+
 const slug = (text) =>
-  text
-    .toLowerCase()
-    .replace(/<[^>]+>/g, '')
+  stripTags(text.toLowerCase())
     .replace(/&[a-z]+;|&#\d+;/g, '')
     .replace(/[^\p{L}\p{N}\s-]/gu, '')
     .trim()

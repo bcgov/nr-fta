@@ -24,6 +24,8 @@ import {
 } from '@/services/tenure_amendments';
 import { formatDate } from '@/utils/formatDate';
 
+import { featureImageLinked, useFeatureImage } from './useFeatureImage';
+
 import type { TenurePanelProps } from './panelProps';
 
 const dash = (v: string | number | null | undefined) =>
@@ -63,6 +65,8 @@ const BlockAmendmentsView: FC<{
     [forestFileId, cbSkey],
   );
   const { data, loading, error, reload } = useApiResource(fetcher, [forestFileId, cbSkey]);
+  // Legacy's "Y" link to FTA305: a PDF is downloaded, a JPG shown with its header.
+  const featureImage = useFeatureImage(forestFileId);
 
   // A fragment: its parts sit directly in the tab panel, which spaces them.
   return (
@@ -129,9 +133,26 @@ const BlockAmendmentsView: FC<{
                         <TableCell>{date(a.statusDate)}</TableCell>
                         <TableCell>{dash(a.reasonCode)}</TableCell>
                         <TableCell>
-                          {a.hasImage
-                            ? `Yes${a.imageMimeTypeCode ? ` (${a.imageMimeTypeCode})` : ''}`
-                            : 'No'}
+                          {featureImageLinked(a.hasImage, a.imageMimeTypeCode) &&
+                          a.mapFeatureId !== null &&
+                          featureImage.mayView ? (
+                            <Button
+                              kind="ghost"
+                              size="sm"
+                              renderIcon={View}
+                              disabled={featureImage.downloading}
+                              onClick={() => {
+                                if (a.mapFeatureId !== null)
+                                  featureImage.view(a.mapFeatureId, a.imageMimeTypeCode);
+                              }}
+                            >
+                              View
+                            </Button>
+                          ) : a.hasImage ? (
+                            `Yes${a.imageMimeTypeCode ? ` (${a.imageMimeTypeCode})` : ''}`
+                          ) : (
+                            'No'
+                          )}
                         </TableCell>
                       </TableRow>
                     ))}
@@ -142,6 +163,7 @@ const BlockAmendmentsView: FC<{
           </>
         )}
       </AsyncBoundary>
+      {featureImage.dialog}
     </>
   );
 };

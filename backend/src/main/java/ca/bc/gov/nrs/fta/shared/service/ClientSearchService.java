@@ -7,9 +7,15 @@ import ca.bc.gov.nrs.fta.shared.dto.ClientSearchDto;
 import ca.bc.gov.nrs.fta.shared.dto.PagedResponse;
 import ca.bc.gov.nrs.fta.shared.sql.ClientNameSql;
 import ca.bc.gov.nrs.fta.shared.sql.ColumnSort;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Locale;
+import java.util.Set;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -31,6 +37,8 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class ClientSearchService {
+
+  private static final Logger LOG = LoggerFactory.getLogger(ClientSearchService.class);
 
   private final NamedParameterJdbcTemplate jdbc;
 
@@ -248,20 +256,35 @@ public class ClientSearchService {
 
   /**
    * The type-ahead behind every forest client autocomplete: up to {@code limit}
-   * clients whose number or name contains what the user has typed — one row per
-   * client, its location columns null. The client's locations are a separate pick
-   * ({@link #locations}), offered once a client is chosen.
+   * clients matching what the user has typed — one row per client, its location
+   * columns null. The client's locations are a separate pick ({@link #locations}),
+   * offered once a client is chosen.
    *
-   * <p>All digits is read as a client number, anything else as a name — rather
-   * than OR-ing both. Both are contains matches, so "PLYWOOD" finds
-   * "ABC PLYWOOD LTD"; rows that start with the text sort first, so a prefix
-   * typist still sees their client at the top.
+   * <p>All digits is read as a client number (contains), anything else as a name, in
+   * two passes:
    *
-   * <p>A leading {@code %} cannot use the {@code CLIENT_NAME} index, so this is a
-   * scan of {@code FOREST_CLIENT}; the minimum length the field enforces and the
-   * row limit keep it bounded. The name column is left bare because
-   * {@code FOREST_CLIENT} holds names upper-cased (the typed text is upper-cased
-   * here instead).
+   * <ol>
+   *   <li><b>Words.</b> Every typed word must appear somewhere in the client's name —
+   *       the company or surname, the legal first name or the legal middle name — so
+   *       "PLYWOOD" finds "ABC PLYWOOD LTD" and "margaret mcleod" (or "mcleod
+   *       margaret") finds MCLEOD, MARGARET. Names that start with the text come
+   *       first.</li>
+   *   <li><b>Spelling.</b> When two or more words were typed and the first pass left
+   *       room, individuals whose first and last names are spelled <em>like</em> the
+   *       first and last typed words, in either order — "margarite mcload" finds
+   *       MCLEOD, MARGUERITE. Oracle's {@code UTL_MATCH.JARO_WINKLER_SIMILARITY} scores
+   *       each name part (0–100): at least {@value #SURNAME_MIN} for the surname and
+   *       {@value #FIRST_NAME_MIN} for the first name, best scores first. The whole
+   *       name is not scored as one string, which ranks MACDONALD, MARGARET as close
+   *       to "margarite mcload" as MCLEOD. Only surnames starting with the first
+   *       letter of one of those two words are scored, which keeps the scan cheap.
+   *       The Forest Client API's fuzzy search uses the same function.</li>
+   * </ol>
+   *
+   * <p>A leading {@code %} cannot use the {@code CLIENT_NAME} index, so both passes
+   * scan {@code FOREST_CLIENT}; the field's minimum length, its debounce and the row
+   * limit keep that bounded. Names are compared bare because {@code FOREST_CLIENT}
+   * holds them upper-cased (the typed text is upper-cased here instead).
    */
   public List<ClientSearchDto> suggest(String query, int limit) {
     String text = blankToNull(query);
@@ -269,23 +292,139 @@ public class ClientSearchService {
       return List.of();
     }
     String typed = text.trim().toUpperCase(Locale.CANADA);
-    boolean byNumber = typed.chars().allMatch(Character::isDigit);
+    if (typed.chars().allMatch(Character::isDigit)) {
+      return jdbc.query(
+          SUGGEST_COLUMNS + SUGGEST_FROM
+              + " WHERE t2.client_number LIKE '%' || :typed || '%'\n" + HAS_LOCATION
+              + " ORDER BY CASE WHEN t2.client_number LIKE :typed || '%' THEN 0 ELSE 1 END,\n"
+              + "          t2.client_name, t2.client_number\n"
+              + " FETCH FIRST :limit ROWS ONLY",
+          new MapSqlParameterSource().addValue("typed", typed).addValue("limit", limit),
+          ROW_MAPPER);
+    }
 
+    List<String> words = suggestWords(typed);
+    if (words.isEmpty()) {
+      return List.of();
+    }
+    List<ClientSearchDto> found =
+        new ArrayList<>(jdbc.query(wordsSql(words.size()), wordsParams(typed, words, limit),
+            ROW_MAPPER));
+    if (words.size() < 2 || found.size() >= limit) {
+      return found;
+    }
+
+    String first = words.get(0);
+    String last = words.get(words.size() - 1);
     MapSqlParameterSource params = new MapSqlParameterSource()
-        .addValue("typed", typed)
+        .addValue("w1", first)
+        .addValue("w2", last)
+        .addValue("i1", first.substring(0, 1))
+        .addValue("i2", last.substring(0, 1))
         .addValue("limit", limit);
+    List<ClientSearchDto> alike;
+    try {
+      alike = jdbc.query(spelledLikeSql(), params, ROW_MAPPER);
+    } catch (DataAccessException e) {
+      // The word matches still stand; a missing UTL_MATCH grant must not empty the field.
+      LOG.warn("Client name spelling match unavailable: {}", e.getMessage());
+      return found;
+    }
+    Set<String> seen = new HashSet<>();
+    found.forEach(c -> seen.add(c.clientNumber()));
+    for (ClientSearchDto c : alike) {
+      if (found.size() >= limit) {
+        break;
+      }
+      if (seen.add(c.clientNumber())) {
+        found.add(c);
+      }
+    }
+    return found;
+  }
 
-    String column = byNumber ? "t2.client_number" : "t2.client_name";
-    String predicate = " WHERE " + column + " LIKE '%' || :typed || '%'\n"
-        + "   AND EXISTS (SELECT 1 FROM the.client_location t3"
-        + " WHERE t3.client_number = t2.client_number)\n";
-    String orderBy = " ORDER BY CASE WHEN " + column + " LIKE :typed || '%' THEN 0 ELSE 1 END,\n"
-        + "          t2.client_name, t2.client_number\n";
+  /** The most typed words the name pass matches on; more adds nothing but cost. */
+  static final int MAX_WORDS = 4;
 
-    return jdbc.query(
-        SUGGEST_COLUMNS + SUGGEST_FROM + predicate + orderBy + " FETCH FIRST :limit ROWS ONLY",
-        params,
-        ROW_MAPPER);
+  /** Least surname similarity (0–100) for the spelling pass. */
+  static final int SURNAME_MIN = 85;
+
+  /** Least first-name similarity (0–100) for the spelling pass. */
+  static final int FIRST_NAME_MIN = 80;
+
+  /**
+   * The typed name's words: split on spaces and commas ("MCLEOD, MARGARET"), each kept
+   * to letters, digits and the punctuation names carry, with {@code %} and {@code _} gone
+   * so they cannot act as wildcards. At most {@link #MAX_WORDS}.
+   */
+  static List<String> suggestWords(String typed) {
+    List<String> words = new ArrayList<>();
+    for (String w : typed.split("[\\s,]+")) {
+      String clean = w.replaceAll("[%_\\\\]", "");
+      if (!clean.isEmpty() && words.size() < MAX_WORDS) {
+        words.add(clean);
+      }
+    }
+    return words;
+  }
+
+  /** The words pass: each word somewhere in the client's name parts. */
+  static String wordsSql(int wordCount) {
+    StringBuilder where = new StringBuilder(" WHERE 1 = 1\n");
+    for (int i = 0; i < wordCount; i++) {
+      where.append("   AND (t2.client_name LIKE '%' || :w").append(i).append(" || '%'")
+          .append(" OR t2.legal_first_name LIKE '%' || :w").append(i).append(" || '%'")
+          .append(" OR t2.legal_middle_name LIKE '%' || :w").append(i).append(" || '%')\n");
+    }
+    return SUGGEST_COLUMNS + SUGGEST_FROM + where + HAS_LOCATION
+        + " ORDER BY CASE WHEN t2.client_name LIKE :typed || '%' THEN 0"
+        + " WHEN t2.client_name LIKE :w0 || '%' THEN 1 ELSE 2 END,\n"
+        + "          t2.client_name, t2.legal_first_name, t2.client_number\n"
+        + " FETCH FIRST :limit ROWS ONLY";
+  }
+
+  private static MapSqlParameterSource wordsParams(String typed, List<String> words, int limit) {
+    MapSqlParameterSource p = new MapSqlParameterSource()
+        .addValue("typed", typed.replaceAll("[%_\\\\]", ""))
+        .addValue("limit", limit);
+    for (int i = 0; i < words.size(); i++) {
+      p.addValue("w" + i, words.get(i));
+    }
+    return p;
+  }
+
+  /** Clients that have a location: only those can be picked. */
+  private static final String HAS_LOCATION =
+      "   AND EXISTS (SELECT 1 FROM the.client_location t3"
+          + " WHERE t3.client_number = t2.client_number)\n";
+
+  /**
+   * The spelling pass (see {@link #suggest}): individuals scored on first and last name in
+   * both orders — {@code :w1} as the first name and {@code :w2} as the surname, or the
+   * reverse — kept when one order clears both minimums.
+   */
+  static String spelledLikeSql() {
+    return "SELECT * FROM (\n"
+          + "  SELECT s.*,\n"
+          + "         CASE WHEN fs >= " + FIRST_NAME_MIN + " AND ls >= " + SURNAME_MIN
+          + " THEN fs + ls ELSE 0 END AS score_a,\n"
+          + "         CASE WHEN rfs >= " + FIRST_NAME_MIN + " AND rls >= " + SURNAME_MIN
+          + " THEN rfs + rls ELSE 0 END AS score_b\n"
+          + "    FROM (\n"
+          + SUGGEST_COLUMNS
+          + "           , UTL_MATCH.JARO_WINKLER_SIMILARITY(t2.legal_first_name, :w1) AS fs,\n"
+          + "             UTL_MATCH.JARO_WINKLER_SIMILARITY(t2.client_name, :w2) AS ls,\n"
+          + "             UTL_MATCH.JARO_WINKLER_SIMILARITY(t2.legal_first_name, :w2) AS rfs,\n"
+          + "             UTL_MATCH.JARO_WINKLER_SIMILARITY(t2.client_name, :w1) AS rls\n"
+          + SUGGEST_FROM
+          + "   WHERE t2.legal_first_name IS NOT NULL\n"
+          + "     AND SUBSTR(t2.client_name, 1, 1) IN (:i1, :i2)\n"
+          + HAS_LOCATION
+          + "  ) s\n"
+          + ") WHERE score_a > 0 OR score_b > 0\n"
+          + " ORDER BY GREATEST(score_a, score_b) DESC, client_name, legal_first_name,"
+          + " client_number\n"
+          + " FETCH FIRST :limit ROWS ONLY";
   }
 
   /**

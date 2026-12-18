@@ -110,6 +110,14 @@ applications, notes); the APT roles open none.
 | AAC: add, update, delete | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | Timber tenure file types (`AacRules`) |
 | Sale info: save | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | `SaleInfoRules` |
 | Tenure application: Issue Permit | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | `TenureAppRules.canIssue` |
+| Tenure application: details and metrics (FTA952), Export | 👁 | 👁 | 👁 | 👁 | 👁 | 👁 | 👁 | — |
+| Tenure application: metrics Save, Place on hold, Edit / End / Delete hold (FTA952/953) | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | `TenureAppMetricsRules` (hold gates); packages check overlaps |
+| Tenure application: View Exhibit A | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ Dist only | ✅ | An image of type PDF or JPG (`TenureAppRules.canViewExhibitA`) |
+| Tenure application: Upload Exhibit A | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | Not REJ, not regenerating; not assigned to MSRM; no unresolved conflicts (`TenureAppRules`) |
+| Tenure application: Regenerate Exhibit A | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | Legacy FTA306: the same roles and conditions as Upload, plus every feature having a shape; not map notations. Rendered in the background; needs `FTA_EXHIBIT_A_MAP_SERVICE_URL` / `FTA_EXHIBIT_A_ARCGIS_SERVERS` (`TenureAppExhibitARegenService`) |
+| Tenure application: Map view | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Legacy's Map View (FTA950 row, FTA952 feature row): opens MapView zoomed to the application's extent (a C01 file's chart feature's; on Details/Metrics, the feature's). Disabled when `VITE_MAPVIEW_URL` is not set |
+| Tenure application: Feature image (FTA305), from Details/Metrics' Submission details and CP/CB amendments' block view | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ Dist only | ✅ | Legacy's FTA305 row is FTA304's. A stored image of type PDF (downloaded) or JPG (shown). Range District reaches it through Details/Metrics only (no CP/CB amendments tab) |
+| Tenure application: Download Final Permit, Adjudication Report | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Final permit: ISS only. Only documents in this app's store; DMS links are refused with a message |
 | TL blocks: retire, unretire | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | `TlBlockRules` |
 | Notes: add | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | — |
 | Notes: edit | ✅ any | ⚠️ own | ⚠️ own | ⚠️ own | ⚠️ own | ⚠️ own | ❌ | Author only, or Admin (`NotesRules`) |
@@ -243,7 +251,9 @@ the timber mark roles depend on where the person works.
   `RangeAuthorizationRulesTest`, `RangeClientsAuthorizationRulesTest`,
   `RangeTenureTabAuthorizationRulesTest`, `TenureNotesAuthorizationRulesTest`,
   `MarkReportDesignateAuthorizationRulesTest`,
-  `ApplicationMetricsAuthorizationRulesTest`, `BatchAdminAuthorizationRulesTest`,
+  `ApplicationMetricsAuthorizationRulesTest`, `TenureAppMetricsAuthorizationRulesTest`,
+  `TenureAppDocumentsAuthorizationRulesTest`, `MapFeatureImageAuthorizationRulesTest`,
+  `BatchAdminAuthorizationRulesTest`,
   `OrgUnitDefaultAuthorizationRulesTest`.
 - **Scopes:** `RangeAccessTest`, `TokenRolesTest`,
   `RoleScopeScopedDistrictsTest`, `RangeFileAccessTest`.

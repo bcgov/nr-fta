@@ -38,6 +38,10 @@ final class TenureAppLegacyMessages {
       Map.entry("fta.web.usr.database.unexpected",
           "An unexpected error has occurred in package/procedure {0}, {1} - {2}, {3} Please"
               + " contact System Support."),
+      // FTA_953_APPLICATION_HOLD's procedures (the application's metrics holds).
+      Map.entry("fta.web.usr.database.proc.unexpected",
+          "An unexpected error has occurred in procedure {0},{1}. Please contact System"
+              + " Support."),
       Map.entry("fta.web.usr.database.invalid.function",
           "An unknown database action was requested. System Information - {0} - {1} - {2}.")));
 

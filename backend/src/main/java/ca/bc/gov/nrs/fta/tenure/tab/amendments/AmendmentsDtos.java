@@ -51,7 +51,9 @@ public final class AmendmentsDtos {
       String reasonCode,
       boolean hasImage,
       String imageMimeTypeCode,
-      Long tenureAppId) {}
+      Long tenureAppId,
+      /** The amendment's map feature, whose image legacy's "Y" opened (FTA305); null if none. */
+      Long mapFeatureId) {}
 
   /**
    * {@code GET /api/fta/tenures/{forestFileId}/cp-cb-amendments/blocks/{cbSkey}} — the block's

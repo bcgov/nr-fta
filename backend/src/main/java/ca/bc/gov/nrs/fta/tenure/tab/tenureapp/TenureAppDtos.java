@@ -40,6 +40,14 @@ public final class TenureAppDtos {
    *     (see {@link TenureAppRules#decidedBy}); else null
    * @param issuePermitAllowed whether legacy enables Issue Permit (application APP or ISS)
    * @param issuePermitReason  why not, when not
+   * @param exhibitAMimeType   the Exhibit A image's type (IMAGE_MIME_TYPE_CODE): PDF or JPG
+   * @param viewExhibitAAllowed   whether legacy linked the Exhibit A (an image of a known type)
+   * @param uploadExhibitAAllowed whether legacy enabled Upload Exhibit A for the application
+   *     (not rejected, not being regenerated); the role is the caller's to check
+   * @param finalPermitAllowed whether legacy enabled Download Final Permit (application ISS)
+   * @param minX               the extent (BC Albers) legacy's Map View button zoomed to: the
+   *     application's (TENURE_APPLICATION.MIN_X…), the chart feature's for C01 files; all four
+   *     null when there is none
    */
   public record TenureAppRowDto(
       Long submissionId,
@@ -77,7 +85,15 @@ public final class TenureAppDtos {
       String submittedBy,
       String decidedBy,
       boolean issuePermitAllowed,
-      String issuePermitReason) {}
+      String issuePermitReason,
+      String exhibitAMimeType,
+      boolean viewExhibitAAllowed,
+      boolean uploadExhibitAAllowed,
+      boolean finalPermitAllowed,
+      Long minX,
+      Long minY,
+      Long maxX,
+      Long maxY) {}
 
   /** One ESF smart-form cutting-permit request ({@code THE.CUTTING_PERMIT_REQUEST}). */
   public record TenureAppCpRequestDto(

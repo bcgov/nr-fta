@@ -1,4 +1,7 @@
-import { apiGet, apiPostForm, toQuery } from './http';
+import { apiFetch, readErrorMessage } from './apiFetch';
+import { apiGet, apiPost, apiPostForm, toQuery } from './http';
+
+import type { CodeOption } from './codeLists';
 
 /**
  * The tenure "Tenure application" tab — legacy FTA950 (Tenure Application List):
@@ -60,6 +63,19 @@ export interface TenureAppRow {
   decidedBy: string | null;
   issuePermitAllowed: boolean;
   issuePermitReason: string | null;
+  /** The Exhibit A image's type: PDF (downloaded) or JPG (shown with FTA304's header). */
+  exhibitAMimeType: string | null;
+  /** Whether the Exhibit A can be opened (an image of a known type). */
+  viewExhibitAAllowed: boolean;
+  /** Whether the application allows Upload Exhibit A (not rejected, not regenerating). */
+  uploadExhibitAAllowed: boolean;
+  /** Download Final Permit: the application is issued. */
+  finalPermitAllowed: boolean;
+  /** The extent (BC Albers) Map view zooms to; all null when none (lib/externalUrls mapViewUrl). */
+  minX: number | null;
+  minY: number | null;
+  maxX: number | null;
+  maxY: number | null;
 }
 
 export interface TenureAppCpRequest {
@@ -171,4 +187,203 @@ export function issueTenureAppPermit(
   form.append('attachDocument', String(input.attachDocument));
   form.append('file', input.file, input.file.name);
   return apiPostForm(`${base(forestFileId)}/${tenureAppId}/issue-permit`, form);
+}
+
+/** Legacy FTA304's header for an application's Exhibit A. */
+export interface TenureAppExhibitA {
+  tenureAppId: number;
+  forestFileId: string | null;
+  fileType: string | null;
+  description: string | null;
+  clientName: string | null;
+  submissionDate: string | null;
+  submissionArea: string | null;
+  submittedTo: string | null;
+  imageScale: string | null;
+  revisedBy: string | null;
+  revisedDate: string | null;
+  datum: string | null;
+  utmZone: string | null;
+  cascadeSplitCode: string | null;
+  bcgsMapSheetReferences: string | null;
+  mimeType: string | null;
+  hasImage: boolean;
+}
+
+/**
+ * Legacy FTA305's header for one map feature's image: FTA304's fields, plus the feature's
+ * identification, which FTA305 showed by feature type.
+ */
+export interface MapFeatureImage {
+  mapFeatureId: number;
+  featureTypeCode: string | null;
+  forestFileId: string | null;
+  cuttingPermitId: string | null;
+  cutBlockId: string | null;
+  chartAreaId: string | null;
+  mapBlockId: string | null;
+  /** Legacy's p_hide_cp_ind: a cut block feature's CP is not shown. */
+  hideCuttingPermit: boolean;
+  fileType: string | null;
+  description: string | null;
+  clientName: string | null;
+  submissionDate: string | null;
+  /** The feature's own area, as the package formats it. */
+  submissionArea: string | null;
+  submittedTo: string | null;
+  imageScale: string | null;
+  revisedBy: string | null;
+  revisedDate: string | null;
+  datum: string | null;
+  utmZone: string | null;
+  cascadeSplitCode: string | null;
+  bcgsMapSheetReferences: string | null;
+  mimeType: string | null;
+  hasImage: boolean;
+}
+
+/** A file the tab serves, with the name the server gave it. */
+export interface TenureAppDocument {
+  blob: Blob;
+  fileName: string;
+}
+
+const appBase = (forestFileId: string, tenureAppId: number) =>
+  `${base(forestFileId)}/${tenureAppId}`;
+
+/** The `filename` of a Content-Disposition header (RFC 5987 form first). */
+function filenameFrom(header: string | null): string | null {
+  if (!header) return null;
+  const encoded = /filename\*=UTF-8''([^;]+)/i.exec(header);
+  if (encoded?.[1]) {
+    try {
+      return decodeURIComponent(encoded[1]);
+    } catch {
+      // Malformed encoding: fall through to the plain form.
+    }
+  }
+  const plain = /filename="?([^";]+)"?/i.exec(header);
+  return plain?.[1] ?? null;
+}
+
+async function getDocument(path: string, fallbackName: string): Promise<TenureAppDocument> {
+  const res = await apiFetch(path, { method: 'GET' });
+  if (!res.ok) {
+    const msg = await readErrorMessage(res);
+    throw new Error(msg || `Request failed (${res.status})`);
+  }
+  return {
+    blob: await res.blob(),
+    fileName: filenameFrom(res.headers.get('content-disposition')) ?? fallbackName,
+  };
+}
+
+/** GET — legacy FTA304's header for the application's Exhibit A. */
+export function getTenureAppExhibitA(
+  forestFileId: string,
+  tenureAppId: number,
+): Promise<TenureAppExhibitA> {
+  return apiGet<TenureAppExhibitA>(`${appBase(forestFileId, tenureAppId)}/exhibit-a`);
+}
+
+/** GET — the stored Exhibit A image (a PDF, or a JPG). */
+export function getTenureAppExhibitAImage(
+  forestFileId: string,
+  tenureAppId: number,
+): Promise<TenureAppDocument> {
+  return getDocument(
+    `${appBase(forestFileId, tenureAppId)}/exhibit-a/image`,
+    `ta_${tenureAppId}_exhibitA.pdf`,
+  );
+}
+
+/** POST (multipart) — legacy FTA307: replace (or add) the application's Exhibit A. */
+export function uploadTenureAppExhibitA(
+  forestFileId: string,
+  tenureAppId: number,
+  file: File,
+): Promise<{ tenureAppId: number; message: string }> {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  return apiPostForm(`${appBase(forestFileId, tenureAppId)}/exhibit-a`, form);
+}
+
+/** Regenerate Exhibit A's popup (legacy FTA306): its three lists and legacy's defaults. */
+export interface TenureAppExhibitARegenOptions {
+  mapSizes: CodeOption[];
+  orientations: CodeOption[];
+  scales: CodeOption[];
+  defaultMapSize: string;
+  defaultOrientation: string;
+  defaultScale: string;
+}
+
+/** The three choices, as codes. */
+export interface TenureAppExhibitARegenRequest {
+  mapSize: string;
+  orientation: string;
+  scale: string;
+}
+
+/** GET — Regenerate Exhibit A's Map Size, Orientation and Scale lists. */
+export function getTenureAppExhibitARegenOptions(
+  forestFileId: string,
+  tenureAppId: number,
+): Promise<TenureAppExhibitARegenOptions> {
+  return apiGet<TenureAppExhibitARegenOptions>(
+    `${appBase(forestFileId, tenureAppId)}/exhibit-a/regenerate`,
+  );
+}
+
+/**
+ * POST — legacy FTA306: queue the Exhibit A's regeneration. The answer comes at once; the
+ * Exhibit A is redrawn in the background, with Upload and Regenerate disabled until it is done.
+ */
+export function regenerateTenureAppExhibitA(
+  forestFileId: string,
+  tenureAppId: number,
+  request: TenureAppExhibitARegenRequest,
+): Promise<{ tenureAppId: number; message: string }> {
+  return apiPost(`${appBase(forestFileId, tenureAppId)}/exhibit-a/regenerate`, request);
+}
+
+/** GET — Download Final Permit: the issued permit's document. */
+export function getTenureAppFinalPermit(
+  forestFileId: string,
+  tenureAppId: number,
+): Promise<TenureAppDocument> {
+  return getDocument(`${appBase(forestFileId, tenureAppId)}/final-permit`, 'permit.pdf');
+}
+
+/** GET — the application's adjudication report. */
+export function getTenureAppAdjudicationReport(
+  forestFileId: string,
+  tenureAppId: number,
+): Promise<TenureAppDocument> {
+  return getDocument(
+    `${appBase(forestFileId, tenureAppId)}/adjudication-report`,
+    'adjudication-report.pdf',
+  );
+}
+
+const featureBase = (forestFileId: string, mapFeatureId: number) =>
+  `/api/fta/tenures/${encodeURIComponent(forestFileId)}/map-features/${mapFeatureId}/exhibit-a`;
+
+/** GET — legacy FTA305's header for a map feature's image. */
+export function getMapFeatureImage(
+  forestFileId: string,
+  mapFeatureId: number,
+): Promise<MapFeatureImage> {
+  return apiGet<MapFeatureImage>(featureBase(forestFileId, mapFeatureId));
+}
+
+/** GET — a map feature's stored image (a PDF, or a JPG). */
+export function getMapFeatureImageFile(
+  forestFileId: string,
+  mapFeatureId: number,
+): Promise<TenureAppDocument> {
+  return getDocument(
+    `${featureBase(forestFileId, mapFeatureId)}/image`,
+    `tamf_${mapFeatureId}_mapFeature.pdf`,
+  );
 }

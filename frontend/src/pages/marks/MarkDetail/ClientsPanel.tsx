@@ -121,7 +121,7 @@ interface Props {
  * or PA only, not B15/B16); the backend enforces it and the field rules too.
  * Each row's Update reopens the dialog on that row — `editRules.clientsUpdate`,
  * which Headquarters has at any status. As in legacy, a Main or Previous
- * Licensee (A or C) keeps its client and type; only its dates change. Delete
+ * Licensee (A or C) keeps its client and type; its location and dates change. Delete
  * is legacy's: only a Previous Licensee (C), and only where clients can be
  * added.
  */
@@ -138,7 +138,7 @@ const ClientsPanel: FC<Props> = ({ id, byCertificate, rows, canAdd, canUpdate, o
   const [pendingDelete, setPendingDelete] = useState<MarkAssociatedClient | null>(null);
   const [deleting, setDeleting] = useState(false);
   const hasMainLicensee = rows.some((r) => r.fileClientType === 'A');
-  /** Legacy: a Main or Previous Licensee's client and type are fixed. */
+  /** Legacy: a Main or Previous Licensee's client and type are fixed; its location is not. */
   const lockedLicensee = editing?.fileClientType === 'A' || editing?.fileClientType === 'C';
 
   useEffect(() => {
@@ -417,7 +417,7 @@ const ClientsPanel: FC<Props> = ({ id, byCertificate, rows, canAdd, canUpdate, o
             titleText="Client"
             helperText={
               lockedLicensee
-                ? 'A Main or Previous Licensee keeps its client.'
+                ? 'Only the location can change for a Main or Previous Licensee.'
                 : 'Pick the client, then its location.'
             }
             location="required"
@@ -427,7 +427,10 @@ const ClientsPanel: FC<Props> = ({ id, byCertificate, rows, canAdd, canUpdate, o
             invalid={!!errors.clientName}
             invalidText={errors.clientName}
             locationInvalidText={errors.clientLocnCode}
-            disabled={saving || lockedLicensee}
+            disabled={saving}
+            // Legacy save_ffc / save_pmc refuse a new client number for an A or C, not a new
+            // location (its location check is commented out).
+            clientDisabled={lockedLicensee}
             onChange={({ clientNumber, clientLocnCode, clientName }) => {
               set('clientNumber', clientNumber);
               set('clientLocnCode', clientLocnCode);

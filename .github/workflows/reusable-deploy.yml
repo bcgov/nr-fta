@@ -247,6 +247,8 @@ jobs:
             -p S3_ACCESS_KEY_ID="$S3_ACCESS_KEY_ID"
             -p S3_SECRET_ACCESS_KEY="$S3_SECRET_ACCESS_KEY"
             -p FTA_EMAIL_FROM="${{ vars.FTA_EMAIL_FROM }}"
+            -p FTA_EXHIBIT_A_MAP_SERVICE_URL="${{ vars.FTA_EXHIBIT_A_MAP_SERVICE_URL }}"
+            -p FTA_EXHIBIT_A_ARCGIS_SERVERS="${{ vars.FTA_EXHIBIT_A_ARCGIS_SERVERS }}"
             -p DEPLOY_ID="${{ github.sha }}"
           triggers: ${{ inputs.triggers }}
 
@@ -298,4 +300,5 @@ jobs:
             -p VITE_GBS_URL="${{ vars.VITE_GBS_URL }}"
             -p VITE_SNC_URL="${{ vars.VITE_SNC_URL }}"
             -p VITE_CLIENT_URL="${{ vars.VITE_CLIENT_URL }}"
+            -p VITE_MAPVIEW_URL="${{ vars.VITE_MAPVIEW_URL }}"
           triggers: ${{ inputs.triggers }}

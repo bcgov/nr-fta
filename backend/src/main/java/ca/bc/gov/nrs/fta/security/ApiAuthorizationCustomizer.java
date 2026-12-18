@@ -45,16 +45,19 @@ import org.springframework.stereotype.Component;
  *       allow-list in the frontend's {@code routes/access.ts}.</li>
  *   <li><strong>FTA_HARVEST_AUTH_DISTRICT_ADMIN</strong> — what FTA_VIEWER reads (so not
  *       apportionment), plus adding and
- *       editing cutting permits and cut blocks, assigning marks and retiring a permit, in any
- *       district</li>
+ *       editing cutting permits and cut blocks, assigning marks, retiring a permit, and a tenure
+ *       application's metrics and holds (FTA952/953), in any district</li>
  *   <li><strong>FTA_HARVEST_AUTH_SENIOR_ADMIN</strong> — all of that, plus suspensions, permit
- *       conditions, postponements, relabelling a block and deleting a permit or block</li>
+ *       conditions, postponements, relabelling a block, deleting a permit or block, and
+ *       uploading a tenure application's Exhibit A (FTA307)</li>
  *   <li><strong>FTA_RANGE_DISTRICT_ADMIN</strong> — an allow-list of reads: range tenure and range
  *       unit search and detail, the range tenure page's shared tabs (910 associated files, 920
- *       associated clients, 950x tenure application, 970 notes), code lists, the default org unit,
+ *       associated clients, 950x tenure application, 970 notes), a map feature's image (FTA305),
+ *       code lists, the default org unit,
  *       the client type-ahead and locations, and display names. Which range files it may edit
  *       (its districts) is {@link LoggedUserHelper#mayEditRangeDistrict}</li>
- *   <li><strong>FTA_RANGE_HEADQUARTERS_ADMIN</strong> — the same reads, plus the range admin and billing
+ *   <li><strong>FTA_RANGE_HEADQUARTERS_ADMIN</strong> — the same reads (but not a tenure
+ *       application's Exhibit A or a map feature's image, as legacy's FPB profile), plus the range admin and billing
  *       screens under {@code /api/fta/admin/**}: range zones (631), archive tenures (640), billing
  *       (680/685/686/690/695) and rates (699), in every district</li>
  *   <li><strong>FTA_APT_ADMIN</strong> — apportionment only: every read and write under
@@ -261,6 +264,26 @@ public class ApiAuthorizationCustomizer implements
             RoleConstants.ADMIN_AUTHORITY, RoleConstants.HARVEST_AUTH_SENIOR_AUTHORITY,
             RoleConstants.HARVEST_AUTH_DISTRICT_AUTHORITY);
 
+    // A tenure application's metrics and holds (FTA952 Save, FTA953 Place on Hold, Save, End
+    // Hold, Delete Hold) — FTA_ADMIN or either harvest role: legacy linked them to Feature Admin,
+    // Senior Admin and Admin Staff (and BCTS, oil and gas, recreation). Reads, Export included,
+    // follow the tenure application tab's. Must appear BEFORE the generic write rules.
+    authorize
+        .requestMatchers(HttpMethod.PUT, "/api/fta/tenures/*/tenure-applications/*/metrics")
+        .hasAnyAuthority(
+            RoleConstants.ADMIN_AUTHORITY, RoleConstants.HARVEST_AUTH_SENIOR_AUTHORITY,
+            RoleConstants.HARVEST_AUTH_DISTRICT_AUTHORITY);
+    for (HttpMethod method : new HttpMethod[] {HttpMethod.POST, HttpMethod.PUT, HttpMethod.DELETE}) {
+      authorize
+          .requestMatchers(
+              method,
+              "/api/fta/tenures/*/tenure-applications/*/metrics/holds",
+              "/api/fta/tenures/*/tenure-applications/*/metrics/holds/**")
+          .hasAnyAuthority(
+              RoleConstants.ADMIN_AUTHORITY, RoleConstants.HARVEST_AUTH_SENIOR_AUTHORITY,
+              RoleConstants.HARVEST_AUTH_DISTRICT_AUTHORITY);
+    }
+
     // Apportionment (APT) reads, reports included — FTA_ADMIN and the two APT roles only. Legacy
     // APT2 was an application of its own that only APT_VIEWER and APT_EDITOR could open; no FTA
     // role reached it. Must appear BEFORE the generic GET /api/** rule, which would let FTA_VIEWER
@@ -341,6 +364,23 @@ public class ApiAuthorizationCustomizer implements
             RoleConstants.ADMIN_AUTHORITY, RoleConstants.RANGE_HEADQUARTERS_AUTHORITY,
             RoleConstants.RANGE_DISTRICT_AUTHORITY);
 
+    // FTA307 Upload Exhibit A, from the tenure application tab (timber and range pages alike) —
+    // FTA_ADMIN or FTA_HARVEST_AUTH_SENIOR_ADMIN: legacy enabled it for super user, feature admin
+    // and senior admin (FTA_950X_TEN_APP's v_can_regen), whose new roles these are; not the range
+    // tech, whom the package left disabled. Must appear BEFORE the generic POST /api/** rule.
+    authorize
+        .requestMatchers(HttpMethod.POST, "/api/fta/tenures/*/tenure-applications/*/exhibit-a")
+        .hasAnyAuthority(
+            RoleConstants.ADMIN_AUTHORITY, RoleConstants.HARVEST_AUTH_SENIOR_AUTHORITY);
+
+    // FTA306 Regenerate Exhibit A (its popup's lists and the request): the same roles as Upload —
+    // legacy FTA950 enabled both buttons on one flag (v_can_regen). Must appear BEFORE the generic
+    // POST /api/** rule and the Exhibit A reads (GET exhibit-a/**) below.
+    authorize
+        .requestMatchers("/api/fta/tenures/*/tenure-applications/*/exhibit-a/regenerate")
+        .hasAnyAuthority(
+            RoleConstants.ADMIN_AUTHORITY, RoleConstants.HARVEST_AUTH_SENIOR_AUTHORITY);
+
     // Write operations — FTA_ADMIN only
     authorize
         .requestMatchers(HttpMethod.POST, "/api/**")
@@ -404,6 +444,27 @@ public class ApiAuthorizationCustomizer implements
             RoleConstants.HARVEST_AUTH_SENIOR_AUTHORITY,
             RoleConstants.HARVEST_AUTH_DISTRICT_AUTHORITY,
             RoleConstants.RANGE_HEADQUARTERS_AUTHORITY,
+            RoleConstants.RANGE_DISTRICT_AUTHORITY);
+
+    // The Exhibit A (legacy FTA304, the tenure application tab's Exhibit A link): every role that
+    // reads that tab except FTA_RANGE_HEADQUARTERS_ADMIN — legacy's Forest Practices Branch
+    // profile, whose role it is, had no FTA304 link. Must appear BEFORE the shared tab reads below.
+    // A map feature's image (legacy FTA305, linked from FTA952's and FTA905's rows) too: legacy's
+    // FTA305 row is FTA304's, profile for profile.
+    authorize
+        .requestMatchers(
+            HttpMethod.GET,
+            "/api/fta/tenures/*/tenure-applications/*/exhibit-a",
+            "/api/fta/tenures/*/tenure-applications/*/exhibit-a/**",
+            "/api/fta/tenures/*/map-features/*/exhibit-a",
+            "/api/fta/tenures/*/map-features/*/exhibit-a/**")
+        .hasAnyAuthority(
+            RoleConstants.ADMIN_AUTHORITY,
+            RoleConstants.VIEWER_AUTHORITY,
+            RoleConstants.TIMBER_MARK_HEADQUARTERS_AUTHORITY,
+            RoleConstants.TIMBER_MARK_DISTRICT_AUTHORITY,
+            RoleConstants.HARVEST_AUTH_SENIOR_AUTHORITY,
+            RoleConstants.HARVEST_AUTH_DISTRICT_AUTHORITY,
             RoleConstants.RANGE_DISTRICT_AUTHORITY);
 
     // Reads the range screens share with the timber mark roles' allow-list below: the code lists,

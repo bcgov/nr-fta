@@ -70,6 +70,15 @@ fta:
   email:
     # The sender address. Set in the deploy only; unset, every send fails as not configured.
     from: ${FTA_EMAIL_FROM:}
+  # Regenerate Exhibit A (legacy FTA306 and the FTASVC render agent) draws each map with an ArcGIS
+  # "Export Web Map" print task over the FTA basemap services. Set in the deploy only; unset,
+  # Regenerate answers "not configured" (exhibita/ExhibitAMapClient).
+  exhibit-a:
+    # The print task's execute URL (Export Web Map Task .../execute).
+    map-service-url: ${FTA_EXHIBIT_A_MAP_SERVICE_URL:}
+    # The basemap MapServer URL with the scale as {scale} (legacy arcGisServers), e.g.
+    # .../fta/{scale}/MapServer; one service per recommended scale.
+    arcgis-servers: ${FTA_EXHIBIT_A_ARCGIS_SERVERS:}
   # Legacy FTA's batch jobs, scheduled in every pod and run by one at a time (ShedLock,
   # THE.FTA_SHEDLOCK). See the ca.bc.gov.nrs.fta.batch package documentation for the pattern.
   # Each job's cron is a Spring 6-field cron (sec min hour day month weekday) read in
@@ -116,6 +125,8 @@ spring:
       mail.smtp.connectiontimeout: 10000
       mail.smtp.timeout: 30000
       mail.smtp.writetimeout: 30000
+      # Verify the server's certificate hostname whenever TLS is used (CVE-2026-40992).
+      mail.smtp.ssl.checkserveridentity: true
   autoconfigure:
     exclude:
       - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration

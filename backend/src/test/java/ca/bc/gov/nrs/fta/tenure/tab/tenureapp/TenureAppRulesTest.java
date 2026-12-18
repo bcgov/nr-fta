@@ -210,4 +210,91 @@ class TenureAppRulesTest {
             + " FTA_950X_TEN_APP_ISSUE_PERMIT, ISSUE_PERMIT - -1, ORA-00001: unique constraint"
             + " (A,B) violated Please contact System Support.");
   }
+
+  @Test
+  void exhibitALinkOnlyForAnImageOfAKnownType() {
+    assertThat(TenureAppRules.canViewExhibitA(true, "PDF")).isTrue();
+    assertThat(TenureAppRules.canViewExhibitA(true, "JPG")).isTrue();
+    assertThat(TenureAppRules.canViewExhibitA(true, null)).isFalse();
+    assertThat(TenureAppRules.canViewExhibitA(true, "TIF")).isFalse();
+    assertThat(TenureAppRules.canViewExhibitA(false, "PDF")).isFalse();
+  }
+
+  @Test
+  void uploadExhibitANotWhenRejectedOrRegenerating() {
+    assertThat(TenureAppRules.canUploadExhibitA("INB", false)).isTrue();
+    assertThat(TenureAppRules.canUploadExhibitA("APP", false)).isTrue();
+    assertThat(TenureAppRules.canUploadExhibitA("ISS", false)).isTrue();
+    assertThat(TenureAppRules.canUploadExhibitA(null, false)).isTrue();
+    assertThat(TenureAppRules.uploadBlockedReason("ISS", false)).isNull();
+    assertThat(TenureAppRules.canUploadExhibitA("REJ", false)).isFalse();
+    assertThat(TenureAppRules.canUploadExhibitA("APP", true)).isFalse();
+    assertThat(TenureAppRules.uploadBlockedReason("REJ", false)).contains("rejected");
+    assertThat(TenureAppRules.uploadBlockedReason("APP", true)).contains("regenerated");
+  }
+
+  @Test
+  void uploadExhibitAChecksAreFta307sInOrder() {
+    assertThat(TenureAppRules.validateExhibitAUpload(" ", 0)).isEqualTo("File Name is mandatory.");
+    assertThat(TenureAppRules.validateExhibitAUpload("ex.pdf", 0))
+        .isEqualTo("The uploaded file was empty.");
+    assertThat(TenureAppRules.validateExhibitAUpload("ex.pdf", 4_194_304L))
+        .isEqualTo("Uploaded files cannot be larger than 4.0Mb.");
+    assertThat(TenureAppRules.validateExhibitAUpload("ex.pdf", 4_194_303L)).isNull();
+    // A non-PDF passes: legacy only asked the user to confirm.
+    assertThat(TenureAppRules.validateExhibitAUpload("ex.jpg", 10)).isNull();
+  }
+
+  @Test
+  void uploadExhibitAClearanceAndConflictChecks() {
+    assertThat(TenureAppRules.clearanceAllowsUpload("SRM")).isFalse();
+    assertThat(TenureAppRules.clearanceAllowsUpload("DIS")).isTrue();
+    assertThat(TenureAppRules.clearanceAllowsUpload(null)).isTrue();
+    assertThat(TenureAppRules.conflictsAllowUpload("Y")).isFalse();
+    assertThat(TenureAppRules.conflictsAllowUpload("W")).isTrue();
+    assertThat(TenureAppRules.conflictsAllowUpload("N")).isTrue();
+  }
+
+  @Test
+  void finalPermitOnlyForIssued() {
+    assertThat(TenureAppRules.canDownloadFinalPermit("ISS")).isTrue();
+    assertThat(TenureAppRules.canDownloadFinalPermit("APP")).isFalse();
+    assertThat(TenureAppRules.canDownloadFinalPermit(null)).isFalse();
+  }
+
+  @Test
+  void regenerateIsDisabledAsUploadIs() {
+    assertThat(TenureAppRules.canRegenerateExhibitA("INB", false)).isTrue();
+    assertThat(TenureAppRules.canRegenerateExhibitA("APP", false)).isTrue();
+    assertThat(TenureAppRules.canRegenerateExhibitA("REJ", false)).isFalse();
+    assertThat(TenureAppRules.canRegenerateExhibitA("INB", true)).isFalse();
+    assertThat(TenureAppRules.regenerateBlockedReason("INB", false)).isNull();
+    assertThat(TenureAppRules.regenerateBlockedReason("INB", true))
+        .isEqualTo("The Exhibit A is being regenerated.");
+    assertThat(TenureAppRules.regenerateBlockedReason("REJ", false))
+        .isEqualTo("An Exhibit A cannot be regenerated for a rejected application.");
+  }
+
+  @Test
+  void regenerateChecksFta306sThreeChoices() {
+    assertThat(TenureAppRules.validateExhibitARegen("A", "P", "20000")).isNull();
+    assertThat(TenureAppRules.validateExhibitARegen("E", "L", "5000")).isNull();
+    assertThat(TenureAppRules.validateExhibitARegen("", "P", "20000"))
+        .isEqualTo("Map Size is required.");
+    assertThat(TenureAppRules.validateExhibitARegen("A", null, "20000"))
+        .isEqualTo("Orientation is required.");
+    assertThat(TenureAppRules.validateExhibitARegen("A", "P", " "))
+        .isEqualTo("Scale is required.");
+    assertThat(TenureAppRules.validateExhibitARegen("F", "P", "20000"))
+        .isEqualTo("Map Size must be A, B, C, D or E.");
+    assertThat(TenureAppRules.validateExhibitARegen("A", "X", "20000"))
+        .isEqualTo("Orientation must be L or P.");
+    assertThat(TenureAppRules.validateExhibitARegen("A", "P", "1:20000"))
+        .isEqualTo("Scale must be a whole number greater than zero.");
+    assertThat(TenureAppRules.validateExhibitARegen("A", "P", "0"))
+        .isEqualTo("Scale must be a whole number greater than zero.");
+    assertThat(TenureAppRules.exhibitARegenRequested(42)).isEqualTo(
+        "Exhibit A for tenure application id 42 will be regenerated. This may take several"
+            + " minutes.");
+  }
 }

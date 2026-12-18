@@ -33,7 +33,8 @@ import org.springframework.web.server.ResponseStatusException;
  *       submitted for the file), one SQL per file-type branch of the package, with its
  *       {@code (+)} joins as ANSI joins. Legacy's join to {@code PRFSNL_PARTY_DCLRTN} for the
  *       Prof Dec flag is an EXISTS here (a second declaration no longer doubles the row), and
- *       the image / regeneration columns needed only by the Exhibit A actions are left out.
+ *       the image's type and regeneration flag feed the Exhibit A actions
+ *       ({@link TenureAppDocumentsService}).
  *       Not in legacy: who submitted the application, and who rejected or issued it (see
  *       {@link TenureAppRules#decidedBy}).
  *   <li>{@code FTA_950X_TEN_APP_CUT_PERM_REQ.GET} — the "Smart Form Application List".
@@ -95,6 +96,7 @@ public class TenureAppService {
              tapc.description                  AS purpose_desc,
              ta.description                    AS description,
              ta.image_created_ind              AS exh_a_image_ind,
+             ta.image_mime_type_code           AS image_mime_type_code,
              ta.image_create_in_progress_ind   AS regen_in_progress_ind,
              %s AS prof_dec_ind,
              %s AS snc_ind,
@@ -105,6 +107,16 @@ public class TenureAppService {
              ta.update_userid                  AS update_userid,
              ta.update_timestamp               AS update_timestamp,
       """.formatted(PROF_DEC, SNC);
+
+  /**
+   * Map View's extent (FTA_950X_TEN_APP's min_x…max_y): the application's in every branch but
+   * C01, which takes the chart feature's ({@link #FEATURE_EXTENT}).
+   */
+  private static final String APP_EXTENT =
+      " ta.min_x AS min_x, ta.min_y AS min_y, ta.max_x AS max_x, ta.max_y AS max_y, ";
+
+  private static final String FEATURE_EXTENT =
+      " tamf.min_x AS min_x, tamf.min_y AS min_y, tamf.max_x AS max_x, tamf.max_y AS max_y, ";
 
   /** The map feature's columns. */
   private static final String FEATURE_COLUMNS =
@@ -154,7 +166,7 @@ public class TenureAppService {
 
   /** C01: the application's chart (CH) features. */
   private static final String C01_SQL =
-      "SELECT " + APP_COLUMNS
+      "SELECT " + APP_COLUMNS + FEATURE_EXTENT
           + " fac.description AS feature_type_desc, NULL AS cutting_permit_id,"
           + " NULL AS hva_skey, NULL AS timber_mark, " + FEATURE_COLUMNS
           + """
@@ -179,7 +191,7 @@ public class TenureAppService {
    * required an Exhibit A image record; both kept.
    */
   private static final String TIMBER_SQL =
-      "SELECT " + APP_COLUMNS
+      "SELECT " + APP_COLUMNS + APP_EXTENT
           + " fac.description AS feature_type_desc, cp.cutting_permit_id AS cutting_permit_id,"
           + " cp.hva_skey AS hva_skey, cp.timber_mark AS timber_mark, " + FEATURE_COLUMNS
           + """
@@ -205,7 +217,7 @@ public class TenureAppService {
           UNION
           SELECT
           """
-          + APP_COLUMNS
+          + APP_COLUMNS + APP_EXTENT
           + " fac.description, UPPER(hva.harvesting_authority_id), hva.hva_skey,"
           + " hva.timber_mark, tamf.reference_name, tamf.point_of_commencement, NULL,"
           + " tamf.object_length, tamf.chart_area_id, tamf.map_block_id, tamf.chart_volume,"
@@ -233,7 +245,7 @@ public class TenureAppService {
           UNION
           SELECT
           """
-          + APP_COLUMNS
+          + APP_COLUMNS + APP_EXTENT
           + " NULL, NULL, NULL, NULL, " + NO_FEATURE_COLUMNS
           + " FROM the.tenure_application ta "
           + STATE_JOINS
@@ -260,6 +272,7 @@ public class TenureAppService {
              MAX(tapc.description)                 AS purpose_desc,
              MAX(ta.description)                   AS description,
              MAX(ta.image_created_ind)             AS exh_a_image_ind,
+             MAX(ta.image_mime_type_code)          AS image_mime_type_code,
              MAX(ta.image_create_in_progress_ind)  AS regen_in_progress_ind,
              CASE WHEN EXISTS (SELECT 1 FROM the.prfsnl_party_dclrtn ppd
                                 WHERE ppd.tenure_app_id = ta.tenure_app_id)
@@ -272,6 +285,8 @@ public class TenureAppService {
              MAX(ta.entry_userid)                  AS submitted_by,
              MAX(ta.update_userid)                 AS update_userid,
              MAX(ta.update_timestamp)              AS update_timestamp,
+             MAX(ta.min_x) AS min_x, MAX(ta.min_y) AS min_y,
+             MAX(ta.max_x) AS max_x, MAX(ta.max_y) AS max_y,
              NULL AS feature_type_desc, NULL AS cutting_permit_id, NULL AS hva_skey,
              NULL AS timber_mark,
              MAX(tamf.reference_name)              AS location,
@@ -297,7 +312,7 @@ public class TenureAppService {
       Set.of("E01", "E02", "E03", "H01", "H02", "H03", "S01");
 
   private static final String APPLICATION_LEVEL_SQL =
-      "SELECT " + APP_COLUMNS
+      "SELECT " + APP_COLUMNS + APP_EXTENT
           + " NULL AS feature_type_desc, ta.cutting_permit_id AS cutting_permit_id,"
           + " NULL AS hva_skey, NULL AS timber_mark, " + NO_FEATURE_COLUMNS
           + " FROM the.tenure_application ta "
@@ -314,7 +329,7 @@ public class TenureAppService {
    * authority and primary mark (legacy matched the authority on the file alone).
    */
   private static final String OTHER_SQL =
-      "SELECT " + APP_COLUMNS
+      "SELECT " + APP_COLUMNS + APP_EXTENT
           + " fac.description AS feature_type_desc, tamf.cutting_permit_id AS cutting_permit_id,"
           + " hva.hva_skey AS hva_skey, xref.timber_mark AS timber_mark, " + FEATURE_COLUMNS
           + """
@@ -507,12 +522,25 @@ public class TenureAppService {
             date(rs, "decision_date"),
             date(rs, "issuance_date")),
         TenureAppRules.canIssue(state),
-        TenureAppRules.issueBlockedReason(state));
+        TenureAppRules.issueBlockedReason(state),
+        trim(rs.getString("image_mime_type_code")),
+        TenureAppRules.canViewExhibitA(
+            yes(rs.getString("exh_a_image_ind")), rs.getString("image_mime_type_code")),
+        TenureAppRules.canUploadExhibitA(state, yes(rs.getString("regen_in_progress_ind"))),
+        TenureAppRules.canDownloadFinalPermit(state),
+        rs.getObject("min_x", Long.class),
+        rs.getObject("min_y", Long.class),
+        rs.getObject("max_x", Long.class),
+        rs.getObject("max_y", Long.class));
   }
 
   private static LocalDate date(ResultSet rs, String column) throws SQLException {
     java.sql.Timestamp ts = rs.getTimestamp(column);
     return ts == null ? null : ts.toLocalDateTime().toLocalDate();
+  }
+
+  private static String trim(String s) {
+    return s == null ? null : s.trim();
   }
 
   private static boolean yes(Object v) {
