@@ -25,19 +25,30 @@ import { EmptyState } from '@/components/EmptyState/EmptyState';
 import { Modal } from '@/components/Modal';
 import StatusPill from '@/components/StatusTag/StatusPill';
 import UserName from '@/components/UserName';
+import { useAuth } from '@/context/auth/useAuth';
 import { useNotification } from '@/context/notification/useNotification';
 import { useApiResource } from '@/hooks/useApiResource';
-import { sncUrl } from '@/lib/externalUrls';
+import { downloadBlob } from '@/lib/downloadBlob';
+import { mapViewUrl, openMapView, sncUrl } from '@/lib/externalUrls';
+import TenureAppMetricsModal from '@/pages/tenure/TenureAppMetrics';
+import { canManageHarvest, effectiveRole } from '@/routes/access';
 import {
+  getTenureAppAdjudicationReport,
+  getTenureAppExhibitAImage,
+  getTenureAppFinalPermit,
   getTenureAppProfDecs,
   getTenureAppTab,
   issueTenureAppPermit,
   type TenureAppColumns,
+  type TenureAppDocument,
   type TenureAppProfDec,
   type TenureAppRow,
 } from '@/services/tenure_tenureapp';
 import { formatDate } from '@/utils/formatDate';
 
+import ExhibitADialog from './ExhibitADialog';
+import ExhibitARegenDialog from './ExhibitARegenDialog';
+import ExhibitAUploadDialog from './ExhibitAUploadDialog';
 import UnavailableNotice from './UnavailableNotice';
 
 import type { SharedTenurePanelProps } from './panelProps';
@@ -125,9 +136,24 @@ const rowKey = (r: TenureAppRow, i: number) =>
  * issues the permit with the document's link and e-mails the recipients.
  * Allowed for an approved or issued application. The Prof Dec flag opens the
  * application's professional declarations.
+ *
+ * Legacy's other row actions: the Exhibit A (a PDF is downloaded, a JPG opens
+ * FTA304's page — ExhibitADialog), Upload Exhibit A (FTA307 —
+ * ExhibitAUploadDialog; Administrator and HA Senior, as legacy's super user,
+ * feature and senior admin; not for a rejected or regenerating application),
+ * Regenerate Exhibit A (FTA306 — ExhibitARegenDialog; the same roles and the
+ * same disabling as Upload, the map redrawn in the background),
+ * Map view (legacy's Map View button: MapView, `VITE_MAPVIEW_URL`, zoomed to the
+ * application's extent; disabled when the environment has no MapView URL),
+ * Download Final Permit (an issued application) and Adjudication Report. Both
+ * downloads read the document's recorded link back from document storage;
+ * one filed in the NRS DMS (legacy FTA, SNC) is refused with a message.
  */
 interface TenureApplicationPanelProps extends SharedTenurePanelProps {
-  /** Drop the Actions column (Issue permit, Professional declaration): the range tenure page. */
+  /**
+   * Drop the Issue permit and Professional declaration actions: the range tenure
+   * page. The document actions stay (legacy showed them for range files too).
+   */
   hideActions?: boolean;
 }
 
@@ -139,6 +165,11 @@ const TenureApplicationPanel: FC<TenureApplicationPanelProps> = ({
 }) => {
   const forestFileId = tenure.forestFileId;
   const { display } = useNotification();
+  const { user } = useAuth();
+  // Legacy FTA307: super user, feature admin, senior admin.
+  const mayUploadExhibitA = canManageHarvest(user);
+  // Legacy FTA304: every profile but Forest Practices Branch (Range HQ).
+  const mayViewExhibitA = effectiveRole(user) !== 'FTA_RANGE_HEADQUARTERS_ADMIN';
   const fetcher = useCallback(() => getTenureAppTab(forestFileId), [forestFileId]);
   const { data, loading, error, reload } = useApiResource(fetcher, [forestFileId]);
 
@@ -157,6 +188,13 @@ const TenureApplicationPanel: FC<TenureApplicationPanelProps> = ({
     display({ kind: 'error', title: 'Could not issue the permit.', subtitle: message, timeout: 0 });
   const [confirmNotPdf, setConfirmNotPdf] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  // Exhibit A (JPG), Upload and Regenerate Exhibit A dialogs; a download in progress
+  const [exhibitAFor, setExhibitAFor] = useState<number | null>(null);
+  const [uploadFor, setUploadFor] = useState<number | null>(null);
+  const [regenFor, setRegenFor] = useState<number | null>(null);
+  const [metricsFor, setMetricsFor] = useState<number | null>(null);
+  const [downloading, setDownloading] = useState(false);
 
   // Prof Dec dialog
   const [profDecFor, setProfDecFor] = useState<TenureAppRow | null>(null);
@@ -263,6 +301,32 @@ const TenureApplicationPanel: FC<TenureApplicationPanelProps> = ({
     }
   };
 
+  /** Fetches one of the row's documents and hands it to the browser. */
+  const download = async (fetchDoc: () => Promise<TenureAppDocument>, what: string) => {
+    setDownloading(true);
+    try {
+      const doc = await fetchDoc();
+      downloadBlob(doc.blob, doc.fileName);
+    } catch (err) {
+      display({
+        kind: 'error',
+        title: `Could not download the ${what}.`,
+        subtitle: err instanceof Error ? err.message : 'Request failed',
+        timeout: 10000,
+      });
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  // Legacy's Exhibit A link: a PDF is downloaded, a JPG opens FTA304.
+  const viewExhibitA = (r: TenureAppRow) => {
+    const id = r.tenureAppId;
+    if (id === null) return;
+    if (r.exhibitAMimeType === 'JPG') setExhibitAFor(id);
+    else void download(() => getTenureAppExhibitAImage(forestFileId, id), 'Exhibit A');
+  };
+
   const openProfDec = (r: TenureAppRow) => {
     if (r.tenureAppId === null) return;
     setProfDecFor(r);
@@ -329,16 +393,13 @@ const TenureApplicationPanel: FC<TenureApplicationPanelProps> = ({
               {headers.map((h) => (
                 <TableHeader key={h}>{h}</TableHeader>
               ))}
-              {!hideActions && <TableHeader>Actions</TableHeader>}
+              <TableHeader>Actions</TableHeader>
             </TableRow>
           </TableHead>
           <TableBody>
             {rows.length === 0 ? (
               <TableRow>
-                <TableCell
-                  colSpan={headers.length + (hideActions ? 0 : 1)}
-                  className="fsp-info__empty-cell"
-                >
+                <TableCell colSpan={headers.length + 1} className="fsp-info__empty-cell">
                   No spatial submissions for this tenure.
                 </TableCell>
               </TableRow>
@@ -406,7 +467,21 @@ const TenureApplicationPanel: FC<TenureApplicationPanelProps> = ({
                   <TableCell>
                     <UserName userId={r.decidedBy} />
                   </TableCell>
-                  <TableCell>{yesNo(r.exhibitAImage)}</TableCell>
+                  <TableCell>
+                    {r.viewExhibitAAllowed && mayViewExhibitA ? (
+                      <Button
+                        kind="ghost"
+                        size="sm"
+                        renderIcon={View}
+                        disabled={downloading}
+                        onClick={() => viewExhibitA(r)}
+                      >
+                        View
+                      </Button>
+                    ) : (
+                      yesNo(r.exhibitAImage)
+                    )}
+                  </TableCell>
                   <TableCell>
                     {r.professionalDeclaration ? (
                       <Button
@@ -421,27 +496,82 @@ const TenureApplicationPanel: FC<TenureApplicationPanelProps> = ({
                       'No'
                     )}
                   </TableCell>
-                  {!hideActions && (
-                    <TableCell>
-                      <OverflowMenu
-                        size="sm"
-                        flipped
-                        iconDescription={`Application ${r.tenureAppId ?? ''} actions`}
-                      >
+                  <TableCell>
+                    <OverflowMenu
+                      size="sm"
+                      flipped
+                      iconDescription={`Application ${r.tenureAppId ?? ''} actions`}
+                    >
+                      <OverflowMenuItem
+                        itemText="Details/Metrics"
+                        disabled={r.tenureAppId === null || data?.fileTypeCode === 'C01'}
+                        onClick={() => setMetricsFor(r.tenureAppId)}
+                      />
+                      {!hideActions && (
                         <OverflowMenuItem
                           itemText="Issue permit"
                           disabled={!canEdit || !r.issuePermitAllowed}
                           title={canEdit ? (r.issuePermitReason ?? undefined) : undefined}
                           onClick={() => openIssue(r)}
                         />
+                      )}
+                      {!hideActions && (
                         <OverflowMenuItem
                           itemText="Professional declaration"
                           disabled={!r.professionalDeclaration}
                           onClick={() => openProfDec(r)}
                         />
-                      </OverflowMenu>
-                    </TableCell>
-                  )}
+                      )}
+                      <OverflowMenuItem
+                        itemText="View Exhibit A"
+                        disabled={!mayViewExhibitA || !r.viewExhibitAAllowed || downloading}
+                        onClick={() => viewExhibitA(r)}
+                      />
+                      <OverflowMenuItem
+                        itemText="Upload Exhibit A"
+                        disabled={!mayUploadExhibitA || !r.uploadExhibitAAllowed}
+                        onClick={() => setUploadFor(r.tenureAppId)}
+                      />
+                      <OverflowMenuItem
+                        itemText="Regenerate Exhibit A"
+                        disabled={!mayUploadExhibitA || !r.uploadExhibitAAllowed}
+                        onClick={() => setRegenFor(r.tenureAppId)}
+                      />
+                      <OverflowMenuItem
+                        itemText="Download final permit"
+                        disabled={!r.finalPermitAllowed || r.tenureAppId === null || downloading}
+                        onClick={() => {
+                          const id = r.tenureAppId;
+                          if (id !== null)
+                            void download(
+                              () => getTenureAppFinalPermit(forestFileId, id),
+                              'final permit',
+                            );
+                        }}
+                      />
+                      <OverflowMenuItem
+                        itemText="Adjudication report"
+                        disabled={r.tenureAppId === null || downloading}
+                        onClick={() => {
+                          const id = r.tenureAppId;
+                          if (id !== null)
+                            void download(
+                              () => getTenureAppAdjudicationReport(forestFileId, id),
+                              'adjudication report',
+                            );
+                        }}
+                      />
+                      <OverflowMenuItem
+                        itemText="Map view"
+                        disabled={mapViewUrl(r) === null}
+                        onClick={() => {
+                          // Legacy's Map View: MapView zoomed to the application's extent.
+                          const url = mapViewUrl(r);
+                          if (url) openMapView(url);
+                        }}
+                      />
+                    </OverflowMenu>
+                  </TableCell>
                 </TableRow>
               ))
             )}
@@ -692,6 +822,44 @@ const TenureApplicationPanel: FC<TenureApplicationPanelProps> = ({
           proceed?
         </p>
       </ConfirmationModal>
+
+      {/* Exhibit A — legacy FTA304, for a JPG image. */}
+      <ExhibitADialog
+        forestFileId={forestFileId}
+        tenureAppId={exhibitAFor}
+        onClose={() => setExhibitAFor(null)}
+      />
+
+      {/* Upload Exhibit A — legacy FTA307. */}
+      <ExhibitAUploadDialog
+        forestFileId={forestFileId}
+        tenureAppId={uploadFor}
+        onClose={() => setUploadFor(null)}
+        onUploaded={() => {
+          setUploadFor(null);
+          reload();
+        }}
+      />
+
+      {/* Regenerate Exhibit A — legacy FTA306. */}
+      <ExhibitARegenDialog
+        forestFileId={forestFileId}
+        tenureAppId={regenFor}
+        onClose={() => setRegenFor(null)}
+        onRequested={() => {
+          setRegenFor(null);
+          reload();
+        }}
+      />
+
+      {/* Details/Metrics — legacy FTA952 (holds: FTA953). */}
+      <TenureAppMetricsModal
+        forestFileId={forestFileId}
+        tenureAppId={metricsFor}
+        open={metricsFor !== null}
+        onClose={() => setMetricsFor(null)}
+        onSaved={reload}
+      />
 
       {/* Professional declaration — legacy's Prof Dec popup. */}
       <Modal

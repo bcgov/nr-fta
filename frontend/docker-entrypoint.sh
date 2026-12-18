@@ -44,7 +44,10 @@ window.config = {
   VITE_SNC_URL: "$(escape "${VITE_SNC_URL:-}")",
   // The Client system's page for one client ({clientNumber} is replaced) — read by
   // src/lib/externalUrls.ts. Set per environment; blank hides the link.
-  VITE_CLIENT_URL: "$(escape "${VITE_CLIENT_URL:-}")"
+  VITE_CLIENT_URL: "$(escape "${VITE_CLIENT_URL:-}")",
+  // MapView, opened by the Tenure Application tab's and Details/Metrics' Map view — read by
+  // src/lib/externalUrls.ts. Set per environment; blank disables Map view.
+  VITE_MAPVIEW_URL: "$(escape "${VITE_MAPVIEW_URL:-}")"
 };
 EOF
 

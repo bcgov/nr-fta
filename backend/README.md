@@ -50,6 +50,8 @@ In OpenShift deployments these come from the K8s Secret built by `openshift.depl
 | `S3_ACCESS_KEY_ID` | Bucket access key (GitHub secret) | - |
 | `S3_SECRET_ACCESS_KEY` | Bucket secret key (GitHub secret) | - |
 | `S3_REGION` | Bucket region | `ca-central-1` |
+| `FTA_EXHIBIT_A_MAP_SERVICE_URL` | Regenerate Exhibit A's ArcGIS print task: the "Export Web Map Task" `.../execute` URL (GitHub variable) | - (unset: Regenerate not configured) |
+| `FTA_EXHIBIT_A_ARCGIS_SERVERS` | Regenerate Exhibit A's basemap: the MapServer URL with `{scale}` for the scale, one service per recommended scale (GitHub variable) | - (unset: Regenerate not configured) |
 | `S3_LINK_EXPIRY` | Life of the e-mailed (presigned) permit link, ISO-8601, at most `P7D` | `P7D` |
 | `FTA_BATCH_RANGE_REPLACE_CRON`, `FTA_BATCH_CANCEL_MARK_CRON`, `FTA_BATCH_CP_POSTPONEMENT_CRON` | Batch job schedules; set on the pods only, through the optional ConfigMap `nr-fta-backend-batch-schedules-<zone>` (never in Git) | `-` (off) |
 

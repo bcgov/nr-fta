@@ -4,19 +4,26 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import ca.bc.gov.nrs.fta.integration.DocumentStore.RetrievedDocument;
 import ca.bc.gov.nrs.fta.integration.DocumentStore.StoredDocument;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import software.amazon.awssdk.core.ResponseBytes;
 import software.amazon.awssdk.core.exception.SdkClientException;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
+import software.amazon.awssdk.services.s3.model.GetObjectResponse;
+import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectResponse;
 import software.amazon.awssdk.services.s3.model.S3Exception;
@@ -157,5 +164,94 @@ class S3DocumentStoreTest {
         .isNotEqualTo(S3DocumentStore.storedName("permit.pdf"));
     assertThat(S3DocumentStore.contentType("P.PDF")).isEqualTo("application/pdf");
     assertThat(S3DocumentStore.contentType("p.docx")).isEqualTo("application/octet-stream");
+  }
+
+  @Test
+  void readsBackADocumentByItsStoredLink() {
+    when(s3.getObjectAsBytes(any(GetObjectRequest.class))).thenReturn(ResponseBytes.fromByteArray(
+        GetObjectResponse.builder()
+            .contentType("application/pdf")
+            .contentDisposition("inline; filename*=UTF-8''permit%20%C3%A9.pdf")
+            .build(),
+        PDF));
+
+    Optional<RetrievedDocument> doc =
+        store.download(ENDPOINT + "/fta-docs/A12345/cp%2012%23%C3%A9123.pdf");
+
+    ArgumentCaptor<GetObjectRequest> get = ArgumentCaptor.forClass(GetObjectRequest.class);
+    verify(s3).getObjectAsBytes(get.capture());
+    assertThat(get.getValue().bucket()).isEqualTo("fta-docs");
+    assertThat(get.getValue().key()).isEqualTo("A12345/cp 12#é123.pdf");
+    assertThat(doc).hasValueSatisfying(d -> {
+      assertThat(d.fileName()).isEqualTo("permit é.pdf");
+      assertThat(d.contentType()).isEqualTo("application/pdf");
+      assertThat(d.content()).isEqualTo(PDF);
+    });
+  }
+
+  @Test
+  void anUploadsLinkRoundTrips() {
+    assertThat(store.keyOf(store.link("A12345/p é+1.pdf"))).isEqualTo("A12345/p é+1.pdf");
+  }
+
+  @Test
+  void withoutAStoredNameTheKeysNameAndTypeAreUsed() {
+    when(s3.getObjectAsBytes(any(GetObjectRequest.class))).thenReturn(
+        ResponseBytes.fromByteArray(GetObjectResponse.builder().build(), PDF));
+
+    assertThat(store.download(ENDPOINT + "/fta-docs/A12345/permit9.pdf"))
+        .hasValueSatisfying(d -> {
+          assertThat(d.fileName()).isEqualTo("permit9.pdf");
+          assertThat(d.contentType()).isEqualTo("application/pdf");
+        });
+  }
+
+  @Test
+  void aLinkThatIsNotThisStoresIsNotServed() {
+    for (String link : new String[] {
+        "https://dms.example.com/nrs/documents/123",          // legacy NRS DMS
+        ENDPOINT + "/other-bucket/A12345/permit1.pdf",         // another bucket
+        ENDPOINT + "/fta-docs/",                               // no key
+        ENDPOINT + "/fta-docs/A12345/p.pdf?X-Amz-Signature=x", // a presigned viewer URL
+        "",
+        null}) {
+      assertThat(store.download(link)).as(String.valueOf(link)).isEmpty();
+    }
+    verify(s3, never()).getObjectAsBytes(any(GetObjectRequest.class));
+  }
+
+  @Test
+  void aMissingObjectIsAnIntegrationException() {
+    when(s3.getObjectAsBytes(any(GetObjectRequest.class)))
+        .thenThrow(NoSuchKeyException.builder().statusCode(404).message("gone").build());
+
+    assertThatThrownBy(() -> store.download(ENDPOINT + "/fta-docs/A12345/permit1.pdf"))
+        .isExactlyInstanceOf(IntegrationException.class)
+        .hasMessageContaining("no longer");
+  }
+
+  @Test
+  void aRefusedOrUnreachableDownloadIsAnIntegrationException() {
+    when(s3.getObjectAsBytes(any(GetObjectRequest.class)))
+        .thenThrow(S3Exception.builder().statusCode(403).message("denied").build())
+        .thenThrow(SdkClientException.create("connect timed out"));
+    String link = ENDPOINT + "/fta-docs/A12345/permit1.pdf";
+
+    assertThatThrownBy(() -> store.download(link))
+        .isExactlyInstanceOf(IntegrationException.class)
+        .hasMessageContaining("HTTP 403");
+    assertThatThrownBy(() -> store.download(link))
+        .isExactlyInstanceOf(IntegrationException.class)
+        .hasMessageContaining("could not be reached");
+  }
+
+  @Test
+  void unsetCannotDownloadEither() {
+    S3DocumentStore unset = new S3DocumentStore(
+        "", "", "", "", "ca-central-1", Duration.ofDays(7), Duration.ofSeconds(1),
+        Duration.ofSeconds(1));
+
+    assertThatThrownBy(() -> unset.download(ENDPOINT + "/fta-docs/A12345/permit1.pdf"))
+        .isInstanceOf(IntegrationNotConfiguredException.class);
   }
 }

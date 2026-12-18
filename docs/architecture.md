@@ -389,9 +389,7 @@ flowchart LR
 Deploys are `oc process` over the two templates
 [`backend/openshift.deploy.yml`](../backend/openshift.deploy.yml) and
 [`frontend/openshift.deploy.yml`](../frontend/openshift.deploy.yml), run through
-`bcgov/action-deployer-openshift`. (`backend/openshift/deployment.yaml` is an
-unused duplicate that no workflow references — don't edit it expecting a
-deploy to change.) `merge.yml` re-resolves the PR
+`bcgov/action-deployer-openshift`. `merge.yml` re-resolves the PR
 number for the merge commit so PROD ships the exact image tag that was tested.
 
 **Certificate signatures.** The private mark certificate (FTA402) is signed with scanned

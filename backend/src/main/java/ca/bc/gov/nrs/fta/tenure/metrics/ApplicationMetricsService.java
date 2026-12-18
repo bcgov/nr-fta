@@ -73,6 +73,31 @@ public class ApplicationMetricsService {
     return new Workbook(ApplicationMetricsRules.filename(LocalDateTime.now(clock)), xlsx);
   }
 
+  /**
+   * FTA952's Export: the same workbook for one application's metrics record
+   * ({@code GET_METRICS_SINGLE}, {@code GET_HOLDS_SINGLE}).
+   *
+   * @throws ResponseStatusException 500 with the package's message, when it reports one
+   */
+  public Workbook exportSingle(long harvAuthMetricsId) {
+    ApplicationMetricsPackage.Extract extract = pkg.extractSingle(harvAuthMetricsId);
+    String message = ApplicationMetricsRules.message(extract.errorMessage());
+    if (!message.isEmpty()) {
+      throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, message);
+    }
+    byte[] xlsx = MetricsWorkbook.xlsx(List.of(
+        sheet(ApplicationMetricsRules.METRICS_SHEET, ApplicationMetricsRules.METRICS_COLUMNS,
+            extract.metrics()),
+        sheet(ApplicationMetricsRules.HOLDS_SHEET, ApplicationMetricsRules.HOLDS_COLUMNS,
+            extract.holds())));
+    return new Workbook(ApplicationMetricsRules.filename(LocalDateTime.now(clock)), xlsx);
+  }
+
+  /** The workbook's content type. */
+  public static String contentType() {
+    return ApplicationMetricsRules.CONTENT_TYPE;
+  }
+
   private static MetricsWorkbook.Sheet sheet(String name, List<Column> columns,
       List<List<String>> rows) {
     return new MetricsWorkbook.Sheet(name, columns.stream().map(Column::heading).toList(), rows);

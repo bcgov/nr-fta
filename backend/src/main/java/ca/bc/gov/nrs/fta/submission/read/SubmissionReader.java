@@ -223,7 +223,12 @@ public class SubmissionReader {
     int before = issues.size();
     try {
       Validator validator = schema(version).newValidator();
+      // The file is untrusted: no DOCTYPE, no external DTD or schema fetched while validating.
+      // The schema is the bundled one already set on the validator.
+      validator.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+      validator.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
       validator.setProperty(XMLConstants.ACCESS_EXTERNAL_DTD, "");
+      validator.setProperty(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
       validator.setErrorHandler(new ErrorHandler() {
         @Override
         public void warning(SAXParseException e) {

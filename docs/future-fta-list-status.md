@@ -1,7 +1,7 @@
 # Future FTA list: request tracker
 
 Status of the client's "Future FTA list" requests (first tab, "REQUESTED CHANGES").
-Row numbers are the spreadsheet's. Last updated 2026-12-02.
+Row numbers are the spreadsheet's. Last updated 2026-12-16.
 
 **Status key:**
 🟢 Done ·
@@ -37,7 +37,7 @@ DBA scripts are in [`db-changes/`](db-changes/):
 | 26 | Show who submitted/rejected/issued | 🟡 Partly done | **Submitted by** and **Rejected / issued by** columns. SNC decisions show its service account; ~48 of 163 issued rows show "—". A read grant on the audit table would fill these |
 | 27 | District renames | 🟢 Done | Already on TEST |
 | 28 | Deposits vs GENTAX / FIT TACS | 🔴 Deferred | External integration |
-| 29 | Exhibit A upload when none exists | ⚪ Not started | Fix when the upload is ported |
+| 29 | Exhibit A upload when none exists | 🔵 Built | Upload Exhibit A ported (tenure application tab). Legacy's package already creates the image row; the upload now also flags the application as having an Exhibit A, which legacy never did, so the uploaded image can be opened. Regenerate Exhibit A (legacy FTA306 and its render agent) is ported too: it redraws the Exhibit A and each feature's map through the ArcGIS print service and stores them where legacy did. It needs `FTA_EXHIBIT_A_MAP_SERVICE_URL` and `FTA_EXHIBIT_A_ARCGIS_SERVERS` set per environment. Neither has been tried against the database |
 | 30 | "Sold BCTS Cat." → "Advertised BCTS Cat" | 🟢 Done | |
 | 31 | B05 Payment Method | ⚪ Not started | Which code, and what it drives |
 | 32 | B05/B06 waste toggle / B06 needs a block | ⚪ Not started | Needs the waste system's input |

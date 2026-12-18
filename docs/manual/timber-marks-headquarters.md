@@ -54,8 +54,9 @@ Things to know:
 - **File ID**, **Cutting permit**, **Timber mark** and **Certificate** match
   in upper or lower case.
 - In **Client**, type at least three characters of a client number or name
-  and pick from the list; it lists clients with that text anywhere in their
-  number or name. If you search without picking, every client whose name
+  and pick from the list. It lists clients whose number contains the text, or
+  whose name contains every word you type. For a person, type the first and
+  last name in either order; names spelled alike are listed too. If you search without picking, every client whose name
   contains the text is matched.
 - **Client location** opens once you've picked a client and lists only that
   client's locations. Leave it at **Any location** to match all of them.
@@ -277,7 +278,8 @@ Adding a new main licensee (A) makes the current one a previous main
 licensee (C).
 
 To change a client, open the row's menu and select **Update**. A main (A) or
-previous main (C) licensee keeps its client and type; only its dates change.
+previous main (C) licensee keeps its client and type; you can change its
+**Client location** and dates.
 To remove a previous main licensee, select **Delete** from the row's menu and
 confirm. Only previous main licensees (C) can be deleted.
 

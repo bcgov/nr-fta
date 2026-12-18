@@ -87,6 +87,12 @@ parameters:
   - name: VITE_CLIENT_URL
     description: Client system URL template with {clientNumber}; blank hides the client link
     required: false
+  # MapView, opened by the Tenure Application tab's and Details/Metrics' Map view
+  # (src/lib/externalUrls.ts). Set per environment through the GitHub variable VITE_MAPVIEW_URL;
+  # blank disables Map view.
+  - name: VITE_MAPVIEW_URL
+    description: MapView URL for the Tenure Application Map view; blank disables it
+    required: false
 
 objects:
   # ── Deployment ────────────────────────────────────────────
@@ -175,6 +181,8 @@ objects:
                   value: ${VITE_SNC_URL}
                 - name: VITE_CLIENT_URL
                   value: ${VITE_CLIENT_URL}
+                - name: VITE_MAPVIEW_URL
+                  value: ${VITE_MAPVIEW_URL}
               volumeMounts:
                 - name: srv
                   mountPath: /srv
@@ -243,6 +251,9 @@ objects:
         # The APT reports render before their first byte is sent (a single PDF), and a batch
         # zip streams one PDF at a time, so allow a slow database day well past 30s.
         haproxy.router.openshift.io/timeout: 180s
+        # No session-affinity cookie (the router's default is SameSite=None): the frontend pods
+        # are stateless and Caddy proxies /api itself, so nothing needs to stick to one pod.
+        haproxy.router.openshift.io/disable_cookies: "true"
     spec:
       host: ${NAME}-${SLOT}.${DOMAIN}
       to:

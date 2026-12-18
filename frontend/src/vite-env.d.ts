@@ -26,6 +26,10 @@ interface ImportMetaEnv {
   // and Mark clients; `{clientNumber}` is replaced by the number. Set per environment; blank hides
   // the link (lib/externalUrls.ts).
   readonly VITE_CLIENT_URL?: string;
+  // MapView (the ministry's web map) that the Tenure Application tab's and Details/Metrics' Map view
+  // opens, zoomed to the extent; legacy's mapview-url, set per environment. Blank disables the
+  // action (lib/externalUrls.ts).
+  readonly VITE_MAPVIEW_URL?: string;
 }
 
 interface ImportMeta {

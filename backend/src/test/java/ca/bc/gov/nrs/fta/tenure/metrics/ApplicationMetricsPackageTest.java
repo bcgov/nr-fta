@@ -161,6 +161,41 @@ class ApplicationMetricsPackageTest {
   }
 
   @Test
+  void singleCallBindsTheActionAndTheMetricsRecordOnly() {
+    String call = ApplicationMetricsPackage.SINGLE_CALL;
+    assertThat(call).contains("the.fta_008_metrics_extract.mainline(")
+        .contains("p_harv_auth_metrics_id => v_metrics_id")
+        .contains("p_admin_org_unit_no => v_none")
+        .contains("IF v_cur%ISOPEN");
+    assertThat(call.chars().filter(ch -> ch == '?').count()).isEqualTo(4);
+  }
+
+  @Test
+  void extractSingleRunsBothSingleActionsForTheRecordAndRollsBack() throws Exception {
+    CallableStatement single1 = mock(CallableStatement.class);
+    CallableStatement single2 = mock(CallableStatement.class);
+    when(con.prepareCall(ApplicationMetricsPackage.SINGLE_CALL)).thenReturn(single1, single2);
+    Map<String, String> metric = new java.util.HashMap<>();
+    for (ApplicationMetricsRules.Column c : ApplicationMetricsRules.METRICS_COLUMNS) {
+      metric.put(c.name(), "x");
+    }
+    ResultSet metrics = cursor(List.of(metric));
+    when(single1.getObject(4, ResultSet.class)).thenReturn(metrics);
+    ResultSet holds = cursor(List.of());
+    when(single2.getObject(4, ResultSet.class)).thenReturn(holds);
+
+    ApplicationMetricsPackage.Extract out = pkg.extractSingle(42L);
+
+    verify(single1).setString(1, "GET_METRICS_SINGLE");
+    verify(single1).setString(2, "42");
+    verify(single2).setString(1, "GET_HOLDS_SINGLE");
+    verify(single2).setString(2, "42");
+    assertThat(out.metrics()).hasSize(1);
+    assertThat(out.holds()).isEmpty();
+    verify(con).rollback();
+  }
+
+  @Test
   void aFailedCallStillRollsBackAndRestoresAutoCommit() throws Exception {
     when(metricsCall.execute()).thenThrow(new SQLException("ORA-06550"));
 

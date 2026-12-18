@@ -46,7 +46,7 @@ public final class ColumnSort {
     if (sort == null || sort.isBlank()) {
       return null;
     }
-    String[] parts = sort.trim().split("\\s*,\\s*");
+    String[] parts = sortParts(sort);
     if (parts.length > 2) {
       return null;
     }
@@ -60,5 +60,18 @@ public final class ColumnSort {
       case "desc" -> column + " DESC NULLS LAST";
       default -> null;
     };
+  }
+
+  /**
+   * A sort parameter's comma-separated parts, each trimmed ("clientName , desc" is
+   * {@code [clientName, desc]}). Split on the plain comma rather than a {@code \\s*,\\s*}
+   * regex, whose backtracking a long run of spaces in the request could make slow.
+   */
+  public static String[] sortParts(String sort) {
+    String[] parts = sort.trim().split(",");
+    for (int i = 0; i < parts.length; i++) {
+      parts[i] = parts[i].trim();
+    }
+    return parts;
   }
 }

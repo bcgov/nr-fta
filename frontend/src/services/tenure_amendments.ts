@@ -36,6 +36,8 @@ export interface BlockAmendment {
   hasImage: boolean;
   imageMimeTypeCode: string | null;
   tenureAppId: number | null;
+  /** The amendment's map feature, whose image the Feature image column opens (FTA305). */
+  mapFeatureId: number | null;
 }
 
 export interface BlockAmendments {

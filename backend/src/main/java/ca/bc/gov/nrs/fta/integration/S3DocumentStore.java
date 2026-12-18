@@ -2,6 +2,7 @@ package ca.bc.gov.nrs.fta.integration;
 
 import jakarta.annotation.PreDestroy;
 import java.net.URI;
+import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
@@ -11,6 +12,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,6 +22,7 @@ import org.springframework.http.ContentDisposition;
 import org.springframework.stereotype.Component;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.core.ResponseBytes;
 import software.amazon.awssdk.core.checksums.RequestChecksumCalculation;
 import software.amazon.awssdk.core.checksums.ResponseChecksumValidation;
 import software.amazon.awssdk.core.exception.SdkException;
@@ -29,6 +32,8 @@ import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.S3Configuration;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
+import software.amazon.awssdk.services.s3.model.GetObjectResponse;
+import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
@@ -52,7 +57,10 @@ import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignReques
  *   <li>its self link (recorded on the permit, {@code CUTTING_PERMIT_DOCUMENT_URI}) → the
  *       object's stable address {@code {endpoint}/{bucket}/{key}} (path-style, key URL-encoded);
  *   <li>its viewer URL (e-mailed) → a presigned GET URL, since the bucket's objects are private.
- *       It expires after {@code fta.documents.s3.link-expiry} (SigV4 allows at most 7 days).
+ *       It expires after {@code fta.documents.s3.link-expiry} (SigV4 allows at most 7 days);
+ *   <li>its download by URI ({@code DmViewService.downloadFileByUri}) → {@link #download}, for a
+ *       link of this endpoint and bucket only. Links legacy recorded (NRS DMS URIs) are not this
+ *       store's and come back empty.
  * </ul>
  * Legacy's DMS security metadata (externally visible; client read, staff read/update ACLs;
  * transitory records class; Protected B) has no equivalent here — access is the bucket's.
@@ -67,7 +75,7 @@ import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignReques
  *   <li>{@code fta.documents.s3.link-expiry} ({@code S3_LINK_EXPIRY}, ISO-8601, default
  *       {@code P7D})
  * </ul>
- * Unset, every upload fails with a message naming the variables.
+ * Unset, every upload and download fails with a message naming the variables.
  */
 @Component
 public class S3DocumentStore implements DocumentStore {
@@ -187,6 +195,72 @@ public class S3DocumentStore implements DocumentStore {
     }
     LOG.info("Filed {} in bucket {}", key, bucket);
     return new StoredDocument(key, link(key), viewerUrl);
+  }
+
+  @Override
+  public Optional<RetrievedDocument> download(String link) {
+    if (s3 == null) {
+      throw new IntegrationNotConfiguredException(NOT_CONFIGURED);
+    }
+    String key = keyOf(link);
+    if (key == null) {
+      return Optional.empty();
+    }
+    ResponseBytes<GetObjectResponse> object;
+    try {
+      object = s3.getObjectAsBytes(GetObjectRequest.builder().bucket(bucket).key(key).build());
+    } catch (NoSuchKeyException e) {
+      throw new IntegrationException("The document is no longer in document storage.", e);
+    } catch (S3Exception e) {
+      throw new IntegrationException(
+          "Document storage refused the download (HTTP " + e.statusCode() + ").", e);
+    } catch (SdkException e) {
+      throw new IntegrationException("Document storage could not be reached.", e);
+    }
+    GetObjectResponse meta = object.response();
+    String contentType = meta.contentType() == null || meta.contentType().isBlank()
+        ? contentType(key)
+        : meta.contentType();
+    return Optional.of(new RetrievedDocument(
+        fileName(meta.contentDisposition(), key), contentType, object.asByteArray()));
+  }
+
+  /**
+   * The object key of one of this store's links ({@link #link}), or null when the link is not
+   * this endpoint's and bucket's.
+   */
+  String keyOf(String link) {
+    if (link == null) {
+      return null;
+    }
+    String prefix = endpoint + "/" + URLEncoder.encode(bucket, StandardCharsets.UTF_8) + "/";
+    String l = link.trim();
+    if (!l.startsWith(prefix) || l.length() == prefix.length() || l.contains("?")) {
+      return null;
+    }
+    try {
+      String key = Arrays.stream(l.substring(prefix.length()).split("/", -1))
+          .map(seg -> URLDecoder.decode(seg, StandardCharsets.UTF_8))
+          .collect(Collectors.joining("/"));
+      return key.isEmpty() ? null : key;
+    } catch (IllegalArgumentException e) {
+      return null;
+    }
+  }
+
+  /** The name the file was uploaded under (its stored Content-Disposition), else the key's. */
+  static String fileName(String contentDisposition, String key) {
+    if (contentDisposition != null && !contentDisposition.isBlank()) {
+      try {
+        String name = ContentDisposition.parse(contentDisposition).getFilename();
+        if (name != null && !name.isBlank()) {
+          return name;
+        }
+      } catch (IllegalArgumentException e) {
+        // Fall back to the key's last segment.
+      }
+    }
+    return key.substring(key.lastIndexOf('/') + 1);
   }
 
   @PreDestroy

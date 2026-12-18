@@ -39,3 +39,31 @@ export function clientUrl(clientNumber: string | null | undefined): string | nul
     ? template.replaceAll('{clientNumber}', encoded)
     : template + encoded;
 }
+
+/** A map extent (BC Albers): legacy's MIN_X, MIN_Y, MAX_X, MAX_Y of an application or feature. */
+export interface MapExtent {
+  minX: number | null;
+  minY: number | null;
+  maxX: number | null;
+  maxY: number | null;
+}
+
+/**
+ * The MapView page legacy's Map View buttons (FTA950's rows, FTA952's features) opened:
+ * `VITE_MAPVIEW_URL` (legacy's `mapview-url` context parameter), set per environment, followed by
+ * `extent=minX,minY,maxX,maxY` when the extent is known — joined with `&` as legacy did when the
+ * URL already has a query, else with `?`. Without an extent, the URL alone, as legacy. Null when
+ * the environment has no MapView URL; the action is then disabled.
+ */
+export function mapViewUrl(extent: MapExtent): string | null {
+  const base = configured(env.VITE_MAPVIEW_URL);
+  if (!base) return null;
+  const { minX, minY, maxX, maxY } = extent;
+  if (minX === null || minY === null || maxX === null || maxY === null) return base;
+  return `${base}${base.includes('?') ? '&' : '?'}extent=${minX},${minY},${maxX},${maxY}`;
+}
+
+/** Opens a MapView URL in a new tab (legacy opened a separate browser window). */
+export function openMapView(url: string): void {
+  window.open(url, '_blank', 'noopener,noreferrer');
+}

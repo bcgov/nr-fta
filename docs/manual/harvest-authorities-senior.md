@@ -51,8 +51,10 @@ in the profile panel at the top right.
 
 **File ID**, **Cutting permit**, **HVA ID** and **Timber mark** match in upper
 or lower case. In **Client**, type at least three characters of a client
-number or name and pick from the list; it lists clients with that text
-anywhere in their number or name. Searching without picking matches every
+number or name and pick from the list. It lists clients whose number contains
+the text, or whose name contains every word you type. For a person, type the
+first and last name in either order; names spelled alike are listed too.
+Searching without picking matches every
 client whose name contains the text. **Client location** opens once you've
 picked a client and lists only that client's locations; leave it at **Any
 location** to match all of them.
@@ -326,8 +328,9 @@ send a copy to the licensee, as the message reminds you.
 On the tenure's **CP/CB amendments** tab, each amended block shows its
 **Total Amend to Net (ha)**, **Total Amend to Gross (ha)** and **Total Amend
 to Cruise (m³)**. Select **Amend details** to see the block's amendments,
-and **All amended blocks** to go back. The tab is read-only. A block's own
-**Amendments** tab shows the same list.
+and **All amended blocks** to go back. Where an amendment has a feature
+image, select **View** in its **Feature Image** column to open it. The tab is
+otherwise read-only. A block's own **Amendments** tab shows the same list.
 
 ### Work with a cut block
 
