@@ -12,29 +12,6 @@ concurrency:
 permissions: {}
 
 jobs:
-  stale-branches:
-    name: Close Stale Branches & PRs
-    runs-on:
-      group: bcgov-azure-lz-live-github-managed-runners # GitHub Managed Runners injected into an Azure VNet
-    timeout-minutes: 10
-    steps:
-      - uses: actions/stale@v10
-        with:
-          days-before-stale: 14
-          days-before-close: 7
-          stale-label: stale
-          close-issue-message: >
-            This issue has been marked stale due to no activity for 14 days.
-            It will be closed in 7 days if no action is taken.
-            If you still need this, please reopen or comment to reset the timer.
-          close-pr-message: >
-            This PR has been marked stale due to no activity for 14 days.
-            It will be closed in 7 days if no action is taken.
-            If you still need this, please reopen or request review to reset the timer.
-          remove-stale-when-updated: true
-          operations-per-run: 100
-          debug-only: false
-
   ageOutPRs:
     name: PR Deployment Purge
     env:
@@ -96,7 +73,7 @@ jobs:
     permissions:
       contents: write
       pages: write
-    uses: bcgov/quickstart-openshift-helpers/.github/workflows/.schema-spy.yml@ca6579bdadf383a2513397081f963889b92823a4 # v1.1.0
+    uses: bcgov/actions-openshift/.github/workflows/.schema-spy.yml@3005fc32a76ba3751ea3ab29e3fb731cafbeb40e # v1.0.0
 
   # Run sequentially to reduce chances of rate limiting
   zap:
